@@ -1,14 +1,17 @@
 """Schema-generated configuration commands on the public radioctl API."""
 
 import json
+from textwrap import fill
 
-from radioctl import ConfigurationSnapshot, Op
+from radioctl import ConfigurationSnapshot, Metadata, Observation, Op
 from radioctl.capabilities import ConfigurationError
 from radioctl.configuration import (display_value, named_configuration, parameter_rows, resolve_configuration,
                                     select_family)
 from radioctl.profiles import Profile, export_profile, operation_names, validate_profile
 from radioctl.extensions12 import policy_rows
 from radioctl.registry import family_name
+
+from .terminal import duration
 
 
 def add_commands(commands, add_device):
@@ -55,6 +58,30 @@ def snapshot(caps, entry):
     return {"id": entry.identifier, **named_configuration(caps, entry.configuration)}
 
 
+def parameter_lines(rows):
+    lines = []
+    for row in rows:
+        unit = row["unit"]
+        if row["range"] is not None:
+            permitted = " to ".join(display_value(value, unit) for value in row["range"])
+        else:
+            permitted = ", ".join(display_value(value, unit) for value in row["values"])
+        detail = f"{row['type']}, {permitted}"
+        if row["step"]:
+            detail += f", step {display_value(row['step'], unit)}"
+        if row["default"] is not None:
+            detail += f", default {display_value(row['default'], unit)}"
+        if row["current"] is not None:
+            detail += f", current {display_value(row['current'], unit)}"
+        if row["read_only"]:
+            detail += ", read-only"
+        if row["requires"]:
+            dependency = row["requires"]
+            detail += f", available when {dependency['parameter']}={dependency['equals']}"
+        lines.append(f"  {row['name']}   {row['purpose']} ({detail})")
+    return lines
+
+
 def explain(caps, families, current=None):
     groups, lines = {}, []
     for family in families:
@@ -62,27 +89,119 @@ def explain(caps, families, current=None):
         fields = current.fields if current is not None and current.family == family else None
         rows = parameter_rows(caps.families[family], 0, family, fields)
         groups[name] = rows
-        lines.append(f"{name}")
-        for row in rows:
-            unit = row["unit"]
-            if row["range"] is not None:
-                permitted = " to ".join(display_value(value, unit) for value in row["range"])
-            else:
-                permitted = ", ".join(display_value(value, unit) for value in row["values"])
-            detail = f"{row['type']}, {permitted}"
-            if row["step"]:
-                detail += f", step {display_value(row['step'], unit)}"
-            if row["default"] is not None:
-                detail += f", default {display_value(row['default'], unit)}"
-            if row["current"] is not None:
-                detail += f", current {display_value(row['current'], unit)}"
-            if row["read_only"]:
-                detail += ", read-only"
-            if row["requires"]:
-                dependency = row["requires"]
-                detail += f", available when {dependency['parameter']}={dependency['equals']}"
-            lines.append(f"  {row['name']}   {row['purpose']} ({detail})")
+        lines.extend((name, *parameter_lines(rows)))
     return groups, lines
+
+
+
+def operation_lines(ops):
+    op_lines = []
+    for name, fields in ops.items():
+        if not fields:
+            continue
+        op_lines.append(f"Operation {name}")
+        for row in fields:
+            values = row["range"] if row["range"] is not None else row["values"]
+            allowed = " to " if row["range"] is not None else ", "
+            default = (f", default {display_value(row['default'], row['unit'])}"
+                       if row["default"] is not None else "")
+            op_lines.append(f"  {row['name']}   {row['purpose']} "
+                            f"({allowed.join(display_value(value, row['unit']) for value in values)}{default})")
+    return op_lines
+
+
+def policy_lines(policy):
+    op_lines = []
+    for plan in policy["channel_plans"]:
+        channels = ", ".join(f"{number} = {display_value(hz, 'Hz')}" for number, hz in plan["channels_hz"].items())
+        op_lines.append(f"Channel plan {plan['name']} (selector {plan['selector']})  {channels}")
+    for fmt in policy["packet_formats"]:
+        op_lines.append(f"{fmt['operation'].upper()} format {fmt['name']}  "
+                        f"{fmt['interface_max']} bytes at the radioctl interface")
+    for rule in policy["constraints"]:
+        condition = ", ".join(f"{key}={value}" for key, value in rule["when"].items())
+        ranges = ", ".join(str(low) if low == high else f"{low}–{high}" for low, high in rule["permitted"])
+        op_lines.append(f"{rule['operation'].upper()} {rule['parameter']} permits {ranges}"
+                        + (f" when {condition}" if condition else ""))
+    return op_lines
+
+
+def phy_value(row):
+    value = row["current"]
+    if row["name"] == "sync-word":
+        return f"0x{value:02X}"
+    if row["name"] == "coding-rate-denominator":
+        return f"4/{value}"
+    if row["name"] == "spreading-factor":
+        return f"SF{value}"
+    return display_value(value, row["unit"])
+
+
+def display_capabilities(device, radio):
+    caps = radio.capabilities
+    abi = ".".join(map(str, device.version))
+    firmware = ".".join(map(str, device.firmware_version))
+    ops = {name: parameter_rows(caps.operations[code], 1, code) for name, code in operation_names(caps).items()}
+    identity = device.identity if device.identity == caps.name else f"{device.identity} ({caps.name})"
+    rx = f"{caps.max_rx} bytes" if caps.max_rx else "unavailable"
+    tx = f"{caps.max_tx} bytes" if caps.max_tx else "unavailable"
+    lines = [
+        f"{identity} / radio {radio.index}",
+        f"ABI {abi}  /  firmware {firmware}",
+        f"Packet limits  RX {rx}   TX {tx}",
+        f"Request body limit  {caps.max_request} bytes",
+        fill(", ".join(ops), width=88, initial_indent="Operations  ", subsequent_indent="            ",
+             break_long_words=False, break_on_hyphens=False),
+    ]
+    views = [name for name, effective in (("committed", False), ("effective", True))
+             if caps.supports_readback(effective=effective)]
+    lines.append("Configuration readback  " + (", ".join(views) if views else "unavailable"))
+    if caps.resource_group is not None:
+        lines.append(f"Shared radio resource group  {caps.resource_group}")
+
+    tx_details = []
+    if caps.tx_fixed is not None:
+        config = caps.tx_fixed
+        fields = parameter_rows(caps.family(config.family), 0, config.family, config.fields)
+        tx_details.append(f"  Fixed PHY  {family_name(config.family)}")
+        tx_details.extend(f"    {row['name']}  {phy_value(row)}" for row in fields)
+    if caps.tx_max_dbm is not None:
+        tx_details.append(f"  Maximum power  {caps.tx_max_dbm} dBm")
+    if caps.tx_requires_rx:
+        tx_details.append("  Requires active RX with matching settings")
+    if caps.tx_quiet_ms:
+        tx_details.append(f"  Quiet interval  {duration(caps.tx_quiet_ms)}")
+    if policy := caps.tx_airtime:
+        low, high = (display_value(hz, "Hz") for hz in (policy.low_hz, policy.high_hz))
+        tx_details.extend((
+            f"  Airtime policy  {policy.name} ({low}–{high})",
+            f"  Duty cycle  {policy.duty_permille / 10:g}% "
+            f"({duration(policy.limit_ms)} per {duration(policy.window_ms)})",
+            f"  Startup quarantine  {duration(policy.quarantine_ms)}",
+            f"  Airtime reservation per attempt  {duration(policy.reserve_ms)}",
+        ))
+    if tx_details:
+        lines.extend(("", "Transmit", *tx_details))
+
+    lines.extend(("", "Modulation settings", *explain(caps, caps.families)[1]))
+    if caps.physical_families:
+        lines.extend(("", "Physical hardware envelope"))
+        for family, schema in caps.physical_families.items():
+            lines.extend((family_name(family), *parameter_lines(parameter_rows(schema, 0, family))))
+    details = operation_lines(ops) + policy_lines(policy_rows(caps))
+    if details:
+        lines.extend(("", *details))
+
+    metadata_names = [Metadata(key).name.lower().replace("_", "-") if key in Metadata._value2member_map_
+                      else f"metadata-{key}" for key in sorted(caps.metadata)]
+    observations = [flag.name.lower().replace("_", "-") for flag in Observation if caps.observations & flag]
+    if unknown := caps.observations & ~sum(Observation):
+        observations.append(f"unknown flags 0x{unknown:X}")
+    for label, names in (("Metadata", metadata_names), ("Observations", observations)):
+        if names:
+            lines.extend(("", label, fill(", ".join(names), width=88,
+                                         initial_indent="  ", subsequent_indent="  ")))
+    print("\n".join(lines))
 
 
 def get_assignments(arguments):
@@ -148,28 +267,8 @@ def run_config(args, radio):
         if caps.minor == 2:
             views = [name for name, available in (("committed", readback), ("effective", effective_readback)) if available]
             op_lines.append("Readback  " + (", ".join(views) if views else "unavailable"))
-        for name, fields in ops.items():
-            if not fields:
-                continue
-            op_lines.append(f"Operation {name}")
-            for row in fields:
-                values = row["range"] if row["range"] is not None else row["values"]
-                allowed = " to " if row["range"] is not None else ", "
-                default = (f", default {display_value(row['default'], row['unit'])}"
-                           if row["default"] is not None else "")
-                op_lines.append(f"  {row['name']}   {row['purpose']} "
-                                f"({allowed.join(display_value(value, row['unit']) for value in values)}{default})")
-        for plan in policy["channel_plans"]:
-            channels = ", ".join(f"{number} = {display_value(hz, 'Hz')}" for number, hz in plan["channels_hz"].items())
-            op_lines.append(f"Channel plan {plan['name']} (selector {plan['selector']})  {channels}")
-        for fmt in policy["packet_formats"]:
-            op_lines.append(f"{fmt['operation'].upper()} format {fmt['name']}  "
-                            f"{fmt['interface_max']} bytes at the radioctl interface")
-        for rule in policy["constraints"]:
-            condition = ", ".join(f"{key}={value}" for key, value in rule["when"].items())
-            ranges = ", ".join(str(low) if low == high else f"{low}–{high}" for low, high in rule["permitted"])
-            op_lines.append(f"{rule['operation'].upper()} {rule['parameter']} permits {ranges}"
-                            + (f" when {condition}" if condition else ""))
+        op_lines.extend(operation_lines(ops))
+        op_lines.extend(policy_lines(policy))
         emit(args, {**data, "modulations": groups, "operations": ops, **policy}, [status_line, *lines, *op_lines])
         return
     if args.action in ("get", "export"):

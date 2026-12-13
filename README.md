@@ -11,15 +11,16 @@ outside the Python standard library.
 
 ### Debian package
 
-Download `radioctl_0.1.0-1_all.deb` from the [v0.1.0 release](https://github.com/prepostamble/radioctl/releases/tag/v0.1.0).
+Download `radioctl_0.1.1-1_all.deb` from the [v0.1.1 release](https://github.com/prepostamble/radioctl/releases/tag/v0.1.1).
 Run this from the directory containing the download.
 
 ```sh
-sudo apt install ./radioctl_0.1.0-1_all.deb
+sudo apt install ./radioctl_0.1.1-1_all.deb
 ```
 
-If you already have radioctl in `~/.local/bin`, use `/usr/bin/radioctl`
-to select the Debian-installed copy.
+Use `radioctl --version` to see the CLI version, entry point and loaded
+package. If an older copy in `~/.local/bin` takes precedence, use
+`/usr/bin/radioctl` to select the Debian-installed copy.
 
 ### From source
 
@@ -45,7 +46,7 @@ use it to identify the same USB port across reconnects. `radioctl find`
 is an alias for `radioctl list`.
 
 ```sh
-radioctl info --device /dev/ttyACM0
+radioctl capabilities --device /dev/ttyACM0
 radioctl config explain --device /dev/ttyACM0
 ```
 
@@ -65,7 +66,7 @@ radioctl conformance --virtual abi12-uwb --exercise-rx --profile examples/abi12-
 
 ## Receive packets
 
-From the extracted [sample config ZIP](https://github.com/prepostamble/radioctl/releases/download/v0.1.0/radioctl-uk-lora-examples.zip),
+From the extracted [sample config ZIP](https://github.com/prepostamble/radioctl/releases/download/v0.1.1/radioctl-uk-lora-examples.zip),
 open the `uk-lora` directory. Pick a profile that matches the traffic you
 want to hear. This example listens to NEMesh.
 
@@ -109,8 +110,8 @@ RF compliance and arming. [Operational restrictions](docs/radioctl-safety.md)
 radioctl tx-policy --device /dev/ttyACM0 --arm --confirm-rf-compliance
 ```
 
-Send one packet. `--wait` honors firmware-reported deferrals, including
-the reply's retry interval when supplied.
+Send one packet. `--wait` shows the delay when firmware defers a send
+and checks again after the reported interval.
 
 ```sh
 radioctl tx --device /dev/ttyACM0 --tx-phy --wait hello

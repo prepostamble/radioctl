@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "radioctl"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Linux packet-radio CLI and experimental device ABI"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -24,3 +24,6 @@ radioctl-sim = "radioctl.sim.virtual:main"
 
 [tool.setuptools.packages.find]
 include = ["radioctl*"]
+
+[tool.setuptools.dynamic]
+version = {attr = "radioctl.__version__"}

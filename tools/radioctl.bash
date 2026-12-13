@@ -4,14 +4,14 @@ _radioctl_complete() {
     local current=${COMP_WORDS[COMP_CWORD]}
     local commands
     if (( COMP_CWORD == 1 )); then
-        commands='find list caps info capabilities status config conformance rssi rx tx tx-policy scan'
+        commands='--version find list caps info capabilities status config conformance rssi rx tx tx-policy scan'
     elif [[ ${COMP_WORDS[1]} == config ]] && (( COMP_CWORD == 2 )); then
         commands='show explain get validate diff apply export set edit'
     else
         commands='--help --device --radio --json'
         case ${COMP_WORDS[1]} in
             rx|scan) commands+=' --visual' ;;
-            tx-policy) commands+=' --length --arm --confirm-rf-compliance' ;;
+            tx-policy) commands+=' --length --arm --confirm-rf-compliance --human' ;;
         esac
         case ${COMP_WORDS[1]} in
             rx|tx) commands+=' --tx-phy' ;;

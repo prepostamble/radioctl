@@ -12,6 +12,23 @@ def clock(seconds):
     return f"{minutes:02d}:{seconds:02d}"
 
 
+def duration(milliseconds):
+    if milliseconds < 1000:
+        return f"{milliseconds} ms"
+    whole, fraction = divmod(milliseconds, 1000)
+    minutes, seconds = divmod(whole, 60)
+    hours, minutes = divmod(minutes, 60)
+    parts = []
+    if hours:
+        parts.append(f"{hours} h")
+    if minutes:
+        parts.append(f"{minutes} min")
+    if seconds or fraction or not parts:
+        amount = f"{seconds}.{fraction:03d}".rstrip("0").rstrip(".")
+        parts.append(f"{amount} s")
+    return " ".join(parts)
+
+
 def is_terminal(stream):
     return stream.isatty() and os.environ.get("TERM") not in (None, "", "dumb")
 

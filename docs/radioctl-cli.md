@@ -1,13 +1,15 @@
 # Discover, configure and receive
 
-Install the package with `python3 -m pip install .`. Use a stable
-`/dev/serial/by-path/…` device path when several radios are connected.
+Install the package with `python3 -m pip install .`. Use `radioctl --version`
+to check the CLI version and loaded path.
+Use a stable `/dev/serial/by-path/…` device path when several radios are
+connected.
 Most commands accept `--device` and `--radio`. The default is
 `/dev/ttyACM0`, radio 0.
 
 ```sh
 radioctl list
-radioctl info --device /dev/ttyACM0
+radioctl capabilities --device /dev/ttyACM0
 radioctl config explain --device /dev/ttyACM0
 radioctl config validate --profile examples/lora-rx.json
 radioctl config diff --profile examples/lora-rx.json
@@ -16,6 +18,11 @@ radioctl config apply --profile examples/lora-rx.json
 radioctl config get frequency
 radioctl rx --profile examples/lora-rx.json --seconds 60
 ```
+
+`radioctl capabilities` shows the negotiated packet limits, settings, and
+advertised TX policy with names and units. Use `radioctl capabilities --json`
+for the raw descriptor data. For live airtime availability, use
+`radioctl tx-policy`.
 
 ## Live dashboard
 
@@ -136,12 +143,16 @@ starting an operation. [Compatibility and migration](radioctl-migrate-1.2.md)
 
 ## Device-managed TX airtime
 
-`radioctl tx-policy --device PATH --length 32` reports the active policy,
-effective fixed TX configuration, nominal packet charge, available budget,
-boot quarantine, and retry delay when advertised. Legacy devices report their
-fixed quiet interval. `--tx-phy` selects the advertised fixed PHY for `rx` or
-`tx`. `tx --wait` follows a device-reported retry interval and sends only
-after the device accepts the request. It does not replay uncertain attempts.
+`radioctl tx-policy --device PATH --length 32` shows the gate state,
+waiting time and estimated airtime charge for a 32-byte packet. Legacy
+devices report their fixed quiet interval. Use `--human` to request the
+terminal summary with redirected output. Piped output and `--json` include
+the raw policy data and advertised fixed TX configuration.
+
+`--tx-phy` selects the advertised fixed PHY for `rx` or `tx`. `tx --wait`
+reports pauses on stderr and follows device-reported retry intervals.
+It retries explicit airtime deferrals and leaves uncertain send attempts
+for the operator to inspect.
 An arm requires both `--arm` and `--confirm-rf-compliance`, separately from
 any TX command. Follow the device manufacturer's operating conditions and
 see the [operational restrictions](radioctl-safety.md).

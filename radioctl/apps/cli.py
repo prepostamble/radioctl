@@ -1,13 +1,15 @@
-"""radioctl device tools and receive radioctl.apps."""
+"""Discover, configure and operate packet radios."""
 
 import argparse
 from contextlib import ExitStack, nullcontext, suppress
+from errno import EBUSY
 from pathlib import Path
 import json
 import sys
 import time
 
-from radioctl import Completion, Configuration, Metadata, Op, Outcome, Packet, Rejected, Session, State
+from radioctl import (Completion, Configuration, Incompatible, Metadata, Op, Outcome, Packet,
+                      ProtocolError, Rejected, Session, State, __version__)
 from radioctl.abi import Reply
 from radioctl.capabilities import ConfigurationError
 from radioctl.configuration import resolve_configuration, resolve_fields
@@ -15,9 +17,11 @@ from radioctl.discovery import discover as discover_serial, probe
 from radioctl.profiles import Profile, validate_profile
 from radioctl.transport import serial_frames
 
+from .policy_cli import show_tx_policy, wait_for_tx
 from .records import json_value, wire_event
 from .scan import Scanner, Visit
-from .config_cli import add_commands, run_config
+from .config_cli import add_commands, display_capabilities, run_config
+from .terminal import duration
 
 
 def configuration(path):
@@ -57,15 +61,44 @@ def default_configuration(radio):
                                  cause=error.code) from error
 
 
+def probe_message(error):
+    if isinstance(error, FileNotFoundError):
+        return "Serial device not found. Run radioctl list to find its current path."
+    if isinstance(error, PermissionError):
+        return "Permission denied. Check your account's access to this serial port."
+    if isinstance(error, BlockingIOError) or error.errno == EBUSY:
+        return "Serial port is busy. Close the other radio session or serial monitor."
+    if isinstance(error, TimeoutError):
+        return f"{error}. Check that the device is running radioctl-compatible firmware."
+    if isinstance(error, Incompatible):
+        return f"Incompatible radioctl ABI ({error})"
+    if isinstance(error, ProtocolError):
+        return f"Radioctl negotiation failed ({error})"
+    return str(error)
+
+
 def discover(args):
-    devices = ((probe(args.device),) if args.device else
-               discover_serial(on_error=lambda path, error: print(f"{path}: {error}", file=sys.stderr)))
+    failed = False
+
+    def probe_failed(path, error):
+        nonlocal failed
+        failed = True
+        message = str(error) if args.json else probe_message(error)
+        print(f"{path}: {message}", file=sys.stderr)
+
+    devices = (probe(args.device),) if args.device else discover_serial(on_error=probe_failed)
+    found = False
     for device in devices:
+        found = True
         if args.json:
             print(json.dumps({"device": str(device.path), "identity": device.identity, "abi": device.abi,
                               "firmware": device.firmware, "radios": [radio.name for radio in device.radios]}))
         else:
             print(device.path, device.identity, f"ABI {device.abi[0]}.{device.abi[1]}", f"{len(device.radios)} radio(s)")
+    if not found and not args.json:
+        message = ("No compatible radios found. See the serial port messages above." if failed else
+                   "No USB serial ports found. Check the radio's USB connection and try again.")
+        print(message, file=sys.stderr)
 
 
 def display_caps(device, radio):
@@ -167,10 +200,11 @@ def transmit(args, radio, emit):
             if not status.retry_ms:
                 break
             if not wait:
+                reason = "Startup quarantine" if status.quarantine else "Firmware deferred TX"
                 raise ConfigurationError("airtime_deferred",
-                                         f"Firmware deferred TX for at least {status.retry_ms} ms",
+                                         f"{reason}. Check again in {duration(status.retry_ms)}.",
                                          retry_ms=status.retry_ms, reboot_quarantine=status.quarantine)
-            time.sleep(status.retry_ms / 1000)
+            wait_for_tx(args, status.retry_ms, quarantine=status.quarantine)
     rx_token = start_rx(radio, config, print_ready=False, arguments=getattr(args, "profile_operations", {}).get(Op.RX)) \
         if radio.capabilities.tx_requires_rx else None
     try:
@@ -183,7 +217,7 @@ def transmit(args, radio, emit):
             except Rejected as error:
                 if not wait or error.code != "airtime_deferred":
                     raise
-                time.sleep(error.details["retry_ms"] / 1000)
+                wait_for_tx(args, error.details["retry_ms"])
         deadline = time.monotonic() + 3
         while (remaining := deadline - time.monotonic()) > 0:
             event = radio.session.next_event(remaining)
@@ -306,20 +340,7 @@ def operate(args):
             if args.json:
                 display_caps(session, radio)
             else:
-                from .config_cli import explain
-                from radioctl.profiles import operation_names
-                print(f"{session.identity} / radio {radio.index} / {radio.capabilities.name}")
-                print("Operations: " + ", ".join(operation_names(radio.capabilities)))
-                print("Receive limit:", radio.capabilities.max_rx, "bytes")
-                if radio.capabilities.physical_families:
-                    print("The device also declares a descriptive hardware envelope. Use --json to inspect it.")
-                if radio.capabilities.max_tx:
-                    print("Firmware TX limit:", radio.capabilities.max_tx, "bytes")
-                    if radio.capabilities.tx_fixed is not None:
-                        from radioctl.configuration import named_configuration
-                        print("Required TX configuration:",
-                              named_configuration(radio.capabilities, radio.capabilities.tx_fixed))
-                print("\n".join(explain(radio.capabilities, radio.capabilities.families)[1]))
+                display_capabilities(session, radio)
         elif args.command == "config":
             run_config(args, radio)
         elif args.command == "status":
@@ -328,17 +349,7 @@ def operate(args):
                               "discarded_transport_frames": session.discarded_frames},
                              default=json_value))
         elif args.command == "tx-policy":
-            radio.capabilities.require_operation(Op.TX)
-            caps = radio.capabilities
-            if caps.tx_airtime is None:
-                if args.arm:
-                    radio.capabilities.require_operation(Op.TX_POLICY)
-                result = {"policy": "fixed-guard" if caps.tx_quiet_ms else "device-managed",
-                          "quiet_ms": caps.tx_quiet_ms}
-            else:
-                runtime = radio.tx_policy(args.length, arm=args.arm)
-                result = {"policy": caps.tx_airtime.name, "limits": caps.tx_airtime, **vars(runtime)}
-            print(json.dumps({**result, "effective_tx": caps.tx_fixed}, default=json_value))
+            show_tx_policy(args, radio)
         elif args.command == "rssi":
             read_rssi(args, radio)
         elif args.command == "rx":
@@ -378,7 +389,11 @@ def add_config(parser):
 def main(argv=None):
     from radioctl.sim.virtual import virtual_link, virtual_names
 
-    parser = argparse.ArgumentParser(prog="radioctl", description=__doc__)
+    parser = argparse.ArgumentParser(prog="radioctl", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--version", action="version",
+                        version=f"radioctl {__version__}\nEntry point  {Path(sys.argv[0]).absolute()}\n"
+                                f"Package      {Path(__file__).resolve().parents[1]}")
     commands = parser.add_subparsers(dest="command", required=True)
     find = commands.add_parser("find", aliases=["list"], help="discover conforming serial devices")
     find.add_argument("--device")
@@ -397,12 +412,14 @@ def main(argv=None):
     choice.add_argument("--arm", action="store_true", help="latch the device TX gate until reboot")
     policy.add_argument("--confirm-rf-compliance", action="store_true",
                         help="confirm authorisation and RF verification for this hardware")
-    policy.add_argument("--json", action="store_true", help="write structured errors")
+    output = policy.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help="write raw policy data and structured errors")
+    output.add_argument("--human", action="store_true", help="show readable policy status even outside a terminal")
     for name in ("caps", "info", "capabilities", "status", "rssi", "rx", "tx", "scan"):
         command = commands.add_parser(name)
         add_device(command)
         if name == "capabilities":
-            command.add_argument("--json", action="store_true")
+            command.add_argument("--json", action="store_true", help="show the raw capability data as JSON")
         if name in ("rx", "tx", "rssi"):
             add_config(command)
         if name in ("rx", "tx", "rssi", "scan"):
@@ -463,4 +480,7 @@ def main(argv=None):
                                        "details": getattr(error, "details", {})}, default=json_value) + "\n")
         details = getattr(error, "details", {})
         context = "".join(f"  {key.title()}: {details[key]}\n" for key in ("requested", "permitted", "unit") if key in details)
-        parser.exit(1, f"radioctl: {error}\n{context}")
+        message = str(error)
+        if args.command in ("find", "list") and isinstance(error, OSError):
+            message = f"{args.device}: {probe_message(error)}" if args.device else probe_message(error)
+        parser.exit(1, f"radioctl: {message}\n{context}")

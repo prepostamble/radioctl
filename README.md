@@ -28,6 +28,11 @@ radioctl config explain --device /dev/ttyACM0
 radioctl rx --device /dev/ttyACM0 --profile examples/lora-rx.json --visual
 ```
 
+## USB controller firmware
+
+Build the optional [USB Controller Firmware](firmware/usb-controller/README.md)
+for a CH552 controller and compatible SX126x wiring.
+
 ## Documentation
 
 - [CLI and portable profiles](docs/radioctl-cli.md)

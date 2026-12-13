@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "uk-869-10pct",
+  "description": "Fixed UK 869 MHz PHY. Physical TX requires the matching firmware and a separately confirmed device gate.",
+  "modulation": "lora",
+  "parameters": {
+    "frequency": "869.525 MHz",
+    "bandwidth": "125 kHz",
+    "spreading-factor": 7,
+    "coding-rate-denominator": 5,
+    "sync-word": "0x12",
+    "preamble": "8 symbols"
+  },
+  "requires": {
+    "device": "USB Controller",
+    "minimum_abi_minor": 2,
+    "operations": ["rx", "tx", "tx-policy"]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "abi_minor": 2,
+  "name": "Example bounded packet radio",
+  "max_rx": 127,
+  "max_tx": 127,
+  "families": {
+    "32": [
+      {"id": 23, "values": [5, 9], "default": 5},
+      {"id": 1, "wire_bits": 64, "values": [6489600000, 7987200000], "default": 6489600000},
+      {"id": 22, "type": "signed", "values": [-10, -3, 0], "default": -3}
+    ]
+  },
+  "operations": {"configure": [], "cancel": [], "status": [], "rx": [], "tx": [], "read-config": []},
+  "confirmation": 3,
+  "physical_families": {
+    "32": [{"id": 1, "wire_bits": 64, "range": [6000000000, 8500000000]}]
+  },
+  "channel_plans": [
+    {"family": 32, "name": "example_uwb", "channels": [[5, 6489600000], [9, 7987200000]]}
+  ],
+  "constraints": [
+    {"family": 32, "operation": "tx", "field": 22, "when": [[1, 7987200000]], "ranges": [[-10, -3]]}
+  ],
+  "packet_formats": [
+    {"family": 32, "operation": "tx", "name": "fixed", "payload_max": 122,
+     "interface_max": 127, "frame_max": 129, "generated": 2}
+  ]
+}

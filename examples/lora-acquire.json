@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "name": "LoRa channel acquisition",
+  "modulation": "lora",
+  "parameters": {
+    "frequency": "869.618 MHz",
+    "bandwidth": "62.5 kHz",
+    "spreading-factor": 8,
+    "coding-rate-denominator": 8,
+    "sync-word": "0x12",
+    "preamble": "16 symbols"
+  },
+  "operations": {
+    "acquire": {
+      "acquisition-window": "250 ms",
+      "cad-symbols": "2 symbols",
+      "cad-peak": 22,
+      "cad-minimum": 10
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "LoRa continuous receive",
+  "description": "Example LoRa receive profile with a 62.5 kHz bandwidth.",
+  "modulation": "lora",
+  "parameters": {
+    "frequency": "869.618 MHz",
+    "bandwidth": "62.5 kHz",
+    "spreading-factor": 8,
+    "coding-rate-denominator": 8,
+    "sync-word": "0x12",
+    "preamble": "16 symbols"
+  },
+  "requires": {
+    "operations": [
+      "rx"
+    ]
+  }
+}

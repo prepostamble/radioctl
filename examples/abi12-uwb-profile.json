@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "name": "UWB channel 9",
+  "modulation": "family-32",
+  "parameters": {
+    "channel": 9,
+    "frequency": "7.9872 GHz"
+  },
+  "requires": {
+    "minimum_abi_minor": 2,
+    "operations": ["rx"]
+  }
+}

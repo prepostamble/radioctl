@@ -1,0 +1,17 @@
+{
+  "wire_major": 1,
+  "descriptors": [
+    {"name": "one_frequency_rx", "hex": "01061000000052580207010101a027be3303010303010403010703010803010a", "max_rx": 16, "family": 1, "frequency_hz": 868100000}
+  ],
+  "frames": [
+    {"name": "hello_request", "hex": "000101ff01", "kind": 0, "token": 1, "code": 1, "radio": 255, "body": "01"},
+    {"name": "hello_reply", "hex": "010101ff0001010102024c5231", "kind": 1, "token": 1, "code": 1, "radio": 255, "body": "0001010102024c5231"},
+    {"name": "descriptor_offset_24", "hex": "000202001800", "kind": 0, "token": 2, "code": 2, "radio": 0, "body": "1800"},
+    {"name": "read_effective", "hex": "002a0a0001", "kind": 0, "token": 42, "code": 10, "radio": 0, "body": "01"},
+    {"name": "no_effective", "hex": "012a0a000000", "kind": 1, "token": 42, "code": 10, "radio": 0, "body": "0000"},
+    {"name": "packet", "hex": "02030100020003050107dead", "kind": 2, "token": 3, "code": 1, "radio": 0, "body": "020003050107dead"},
+    {"name": "cancel_request", "hex": "0004070003", "kind": 0, "token": 4, "code": 7, "radio": 0, "body": "03"},
+    {"name": "cancel_reply", "hex": "0104070000", "kind": 1, "token": 4, "code": 7, "radio": 0, "body": "00"},
+    {"name": "rx_cancelled", "hex": "0203030008", "kind": 2, "token": 3, "code": 3, "radio": 0, "body": "08"}
+  ]
+}

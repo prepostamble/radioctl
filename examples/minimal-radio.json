@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "Example receive-only LoRa",
+  "max_rx": 64,
+  "max_tx": 0,
+  "max_request": 25,
+  "families": {
+    "1": [
+      {"id": 1, "range": [868000000, 869000000], "step": 10000, "default": 868100000},
+      {"id": 2, "values": [125000, 250000], "default": 125000},
+      {"id": 3, "values": [7, 8, 9], "default": 7},
+      {"id": 4, "values": [5], "default": 5, "read_only": true},
+      {"id": 5, "values": [18], "default": 18, "read_only": true},
+      {"id": 6, "range": [4, 64], "default": 8}
+    ]
+  },
+  "operations": {"configure": [], "rx": [], "cancel": [], "status": [], "read-config": []},
+  "metadata": ["config-id"]
+}

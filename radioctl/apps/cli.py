@@ -3,7 +3,9 @@
 import argparse
 from contextlib import ExitStack, nullcontext, suppress
 from errno import EBUSY
+from itertools import chain
 from pathlib import Path
+from types import SimpleNamespace
 import json
 import sys
 import time
@@ -12,12 +14,15 @@ from radioctl import (Completion, Configuration, Incompatible, Metadata, Op, Out
                       ProtocolError, Rejected, Session, State, __version__)
 from radioctl.abi import Reply
 from radioctl.capabilities import ConfigurationError
-from radioctl.configuration import resolve_configuration, resolve_fields
+from radioctl.configuration import resolve_configuration, resolve_fields, schema_names
 from radioctl.discovery import discover as discover_serial, probe
 from radioctl.profiles import Profile, validate_profile
-from radioctl.transport import serial_frames
+from radioctl.registry import family_name
+from radioctl.transport import serial_candidates, serial_frames
 
 from .policy_cli import show_tx_policy, wait_for_tx
+from . import daemon_cli
+from radioctl.daemon_client import DaemonSession
 from .records import json_value, wire_event
 from .scan import Scanner, Visit
 from .config_cli import add_commands, display_capabilities, run_config
@@ -86,7 +91,25 @@ def discover(args):
         message = str(error) if args.json else probe_message(error)
         print(f"{path}: {message}", file=sys.stderr)
 
-    devices = (probe(args.device),) if args.device else discover_serial(on_error=probe_failed)
+    owned = [] if args.direct else daemon_cli.managed_devices(args.socket, optional=True)
+    managed_paths = {Path(item["device"]).resolve() for item in owned}
+    selected = Path(args.device).resolve() if args.device else None
+    managed = (item for item in owned if item["online"] and
+               (selected is None or Path(item["device"]).resolve() == selected))
+    if args.socket or selected in managed_paths:
+        direct = ()
+    elif selected is not None:
+        direct = (probe(args.device),)
+    elif managed_paths:
+        direct = discover_serial((path for path in serial_candidates() if path.resolve() not in managed_paths),
+                                 on_error=probe_failed)
+    else:
+        direct = discover_serial(on_error=probe_failed)
+    devices = chain(
+        (SimpleNamespace(path=item["device"], identity=item["identity"], abi=item["abi"], firmware=item["firmware"],
+                         radios=[SimpleNamespace(name=name) for name in item["radios"]]) for item in managed),
+        direct,
+    )
     found = False
     for device in devices:
         found = True
@@ -96,8 +119,11 @@ def discover(args):
         else:
             print(device.path, device.identity, f"ABI {device.abi[0]}.{device.abi[1]}", f"{len(device.radios)} radio(s)")
     if not found and not args.json:
-        message = ("No compatible radios found. See the serial port messages above." if failed else
-                   "No USB serial ports found. Check the radio's USB connection and try again.")
+        if owned:
+            message = "No compatible radios online. Check radioctl daemon status for managed devices."
+        else:
+            message = ("No compatible radios found. See the serial port messages above." if failed else
+                       "No USB serial ports found. Check the radio's USB connection and try again.")
         print(message, file=sys.stderr)
 
 
@@ -240,7 +266,7 @@ def visits(args, radio):
             raise ConfigurationError("unavailable_operation", "Acquisition is currently unavailable")
         parameters = validated.operations.get(Op.ACQUIRE)
         if parameters is None:
-            parameters = default_acquisition(radio)
+            parameters = default_acquisition(radio, validated.configuration)
         return [Visit(profile.name, validated.configuration, parameters)]
     if args.schedule is not None:
         data = json.loads(args.schedule.read_text(encoding="utf-8"))
@@ -251,13 +277,30 @@ def visits(args, radio):
         }
         order = args.order.split(",") if args.order else data["order"]
         return [choices[name] for name in order]
-    return [Visit("default", default_configuration(radio), default_acquisition(radio))]
+    configuration = default_configuration(radio)
+    return [Visit("default", configuration, default_acquisition(radio, configuration))]
 
 
-def default_acquisition(radio):
+LORA_ACQUISITION_DEFAULTS = {"acquisition-window": 250, "cad-symbols": 2, "cad-peak": 22, "cad-minimum": 10}
+
+
+def default_acquisition(radio, config):
     caps = radio.capabilities
     caps.require_operation(Op.ACQUIRE)
-    return resolve_fields(caps.operations[Op.ACQUIRE], {}, 1, Op.ACQUIRE)
+    schema = caps.operations[Op.ACQUIRE]
+    fallback = {}
+    if family_name(config.family) == "lora":
+        for name, field in schema_names(schema, 1, Op.ACQUIRE).items():
+            value = LORA_ACQUISITION_DEFAULTS.get(name)
+            if field.default is None and field.requires is None and field.kind == 0 and field.accepts(value):
+                fallback[name] = value
+    try:
+        return resolve_fields(schema, fallback, 1, Op.ACQUIRE)
+    except ConfigurationError as error:
+        if error.code != "missing_parameter":
+            raise
+        raise ConfigurationError(error.code, f"{error}. Use --profile with acquire settings or --schedule.",
+                                 **error.details) from error
 
 
 def matches(args, event):
@@ -265,7 +308,7 @@ def matches(args, event):
 
 
 def classify(args, event):
-    for label, prefix in args.classifiers:
+    for label, prefix in getattr(args, "classifiers", ()):
         if event.payload.startswith(prefix):
             return label
     return None
@@ -303,14 +346,26 @@ def read_rssi(args, radio):
 
 def operate(args):
     with ExitStack() as stack:
-        log = stack.enter_context(args.log.open("x", encoding="utf-8")) if getattr(args, "log", None) else None
-        raw = stack.enter_context(args.raw.open("xb")) if getattr(args, "raw", None) else None
-        link = stack.enter_context(serial_frames(args.device, raw.write if raw is not None else lambda _: None))
-        session = Session(link)
+        observing_rssi = args.command == "rssi" and not (args.config or args.profile or args.tx_phy)
+        writes = (args.command in ("rx", "scan", "tx", "rssi") or
+                  args.command == "tx-policy" and args.arm or
+                  args.command == "config" and args.action in ("apply", "set", "edit") and not args.dry_run)
+        session = stack.enter_context(daemon_cli.open_session(
+            args, serial_frames, readonly=not writes, raw_path=getattr(args, "raw", None),
+            require_daemon=args.command in ("stats", "subscribe"),
+        ))
         radios = session.negotiate()
         if not 0 <= args.radio < len(radios):
             raise ValueError("Radio index is out of range; use radioctl caps or find")
         radio = radios[args.radio]
+        if writes and not observing_rssi and isinstance(session, DaemonSession):
+            session.claim(radio.index)
+        scanner = None
+        if args.command == "scan":
+            check_available(radio, Op.ACQUIRE)
+            scanner = Scanner(radio, visits(args, radio), adaptive=args.adaptive, retries=args.retries)
+        log_path = getattr(args, "log", None)
+        log = stack.enter_context(log_path.open("x", encoding="utf-8")) if log_path is not None else None
         visual = None
         print_events = True
         if getattr(args, "visual", False):
@@ -350,31 +405,43 @@ def operate(args):
                              default=json_value))
         elif args.command == "tx-policy":
             show_tx_policy(args, radio)
+        elif args.command == "stats":
+            daemon_cli.stats_lines(session, radio, args)
+        elif args.command == "subscribe":
+            daemon_cli.subscribe_events(session, radio, args, emit, matches)
         elif args.command == "rssi":
+            if isinstance(session, DaemonSession) and observing_rssi:
+                try:
+                    fields = radio.diagnostics(Op.RSSI)
+                except Rejected as error:
+                    if error.status != Reply.BUSY or radio.status().state != State.IDLE:
+                        raise
+                    session.claim(radio.index)
+                else:
+                    print(json.dumps(display_metadata(fields), default=json_value))
+                    return
             read_rssi(args, radio)
         elif args.command == "rx":
             receive(args, radio, emit, visual)
         elif args.command == "tx":
             transmit(args, radio, emit)
-        else:
-            check_available(radio, Op.ACQUIRE)
-            engine = Scanner(radio, visits(args, radio), adaptive=args.adaptive, retries=args.retries)
-
+        elif scanner is not None:
             def handle_event(visit, event):
                 emit(event, visit.name)
 
             if visual is not None:
-                visual.scan(engine)
-                engine.run(args.seconds, handle_event, lambda _: visual.tick())
+                visual.scan(scanner)
+                scanner.run(args.seconds, handle_event, lambda _: visual.tick())
             else:
                 try:
-                    engine.run(args.seconds, handle_event)
+                    scanner.run(args.seconds, handle_event)
                 except KeyboardInterrupt:
                     pass
-                print(json.dumps(engine.stats, default=json_value), file=sys.stderr)
+                print(json.dumps(scanner.stats, default=json_value), file=sys.stderr)
 
 
 def add_device(parser):
+    daemon_cli.add_daemon_options(parser)
     parser.add_argument("--device", default="/dev/ttyACM0")
     parser.add_argument("--radio", type=int, default=0)
 
@@ -397,6 +464,7 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     find = commands.add_parser("find", aliases=["list"], help="discover conforming serial devices")
     find.add_argument("--device")
+    daemon_cli.add_daemon_options(find)
     find.add_argument("--json", action="store_true", help="emit device identity and available radios as JSONL")
     conformance = commands.add_parser("conformance", help="check a device without transmitting")
     add_device(conformance)
@@ -405,6 +473,7 @@ def main(argv=None):
     conformance.add_argument("--profile", type=Path, help="configuration to verify with --exercise-rx")
     conformance.add_argument("--json", action="store_true")
     add_commands(commands, add_device)
+    daemon_cli.add_commands(commands, add_device)
     policy = commands.add_parser("tx-policy", help="query device TX timing and operating gate")
     add_device(policy)
     choice = policy.add_mutually_exclusive_group()
@@ -459,9 +528,12 @@ def main(argv=None):
             from radioctl.conformance import check
             if args.profile is not None and not args.exercise_rx:
                 raise ConfigurationError("invalid_input", "--profile requires --exercise-rx")
-            source = nullcontext(virtual_link(args.virtual)) if args.virtual else serial_frames(args.device)
-            with source as link:
-                report = check(link, exercise_rx=args.exercise_rx,
+            source = (nullcontext(Session(virtual_link(args.virtual))) if args.virtual else
+                      daemon_cli.open_session(args, serial_frames, readonly=not args.exercise_rx))
+            with source as session:
+                if args.exercise_rx and isinstance(session, DaemonSession):
+                    session.claim(args.radio)
+                report = check(session, exercise_rx=args.exercise_rx,
                                profile=Profile.load(args.profile) if args.profile else None, radio_index=args.radio)
             if args.json:
                 print(json.dumps(report, indent=2))
@@ -469,6 +541,8 @@ def main(argv=None):
                 print(f"{report['identity']} passed discovery and status for {len(report['radios'])} radio(s)")
                 if args.exercise_rx:
                     print("Configuration exercise passed. Radio returned to idle.")
+        elif args.command == "daemon":
+            daemon_cli.manage(args)
         else:
             operate(args)
     except KeyboardInterrupt:

@@ -228,7 +228,7 @@ class FirmwarePolicyTest(unittest.TestCase):
         self.assertEqual(chosen.configuration, UK_TX_PHY)
         output = io.StringIO()
         with patch("radioctl.apps.cli.serial_frames", return_value=nullcontext(self.link)), redirect_stdout(output):
-            main(["tx-policy", "--length", "8"])
+            main(["tx-policy", "--direct", "--length", "8"])
         info = json.loads(output.getvalue())
         self.assertEqual(info["estimated_ms"], 50)
         self.assertFalse(info["armed"])
@@ -236,10 +236,10 @@ class FirmwarePolicyTest(unittest.TestCase):
 
     def test_cli_gate_requires_explicit_attestation(self):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
-            main(["tx-policy","--arm"])
+            main(["tx-policy", "--direct", "--arm"])
         output=io.StringIO()
         with patch("radioctl.apps.cli.serial_frames",return_value=nullcontext(self.link)), redirect_stdout(output):
-            main(["tx-policy","--arm","--confirm-rf-compliance"])
+            main(["tx-policy", "--direct", "--arm", "--confirm-rf-compliance"])
         self.assertTrue(json.loads(output.getvalue())["armed"])
         self.assertTrue(self.radio.tx_policy().quarantine)
 

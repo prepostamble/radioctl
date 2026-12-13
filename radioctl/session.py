@@ -31,7 +31,7 @@ class Rejected(OSError):
     }
 
     def __init__(self, status, op, radio, data=b""):
-        self.status = status
+        self.status, self.op, self.radio = status, op, radio
         self.minimum_minor = None
         self.code, description = self.CODES.get(status, ("device_rejection", "Device rejected the request"))
         self.details = {"status": status, "operation": operation_name(op), "radio": radio}
@@ -135,6 +135,7 @@ class Session:
         self.events = deque()
         self.token = 0
         self.radios = ()
+        self.descriptors = ()
         self.identity = ""
         self.version = None
         self._operations = {}
@@ -210,9 +211,9 @@ class Session:
             info = self._hello12()
             upgraded = True
         identity = self._validate_hello(info, upgraded=upgraded)
-        descriptors = []
+        descriptors, raw_descriptors = [], []
         for index in range(info[2]):
-            descriptor = self._descriptor(index, info[1])
+            descriptor, raw = self._descriptor(index, info[1])
             if descriptor.upgrade_minor and index:
                 raise ProtocolError("Only radio zero can advertise an ABI upgrade")
             if index == 0 and descriptor.upgrade_minor and self.max_minor >= 2:
@@ -220,11 +221,13 @@ class Session:
                 info = self._hello12()
                 if self._validate_hello(info, upgraded=True) != identity or info[2:5] != prior[2:5]:
                     raise ProtocolError("Device identity or radio count changed across ABI negotiation")
-                descriptor = self._descriptor(0, info[1])
+                descriptor, raw = self._descriptor(0, info[1])
             descriptors.append(descriptor)
+            raw_descriptors.append(raw)
         self.identity = identity
         self.firmware_version = tuple(info[3:5])
         self.version = tuple(info[:2])
+        self.descriptors = tuple(raw_descriptors)
         self.radios = tuple(Radio(self, index, caps) for index, caps in enumerate(descriptors))
         self.events = deque(self._decode_event(frame) for frame in self.events)
         return self.radios
@@ -268,7 +271,8 @@ class Session:
             descriptor.extend(result[2:])
             if len(descriptor) > total:
                 raise ProtocolError("Descriptor exceeded its declared length")
-        return read_descriptor(bytes(descriptor), minor=minor)
+        raw = bytes(descriptor)
+        return read_descriptor(raw, minor=minor), raw
 
     def _queue(self, frame):
         if len(self.events) == 256:
@@ -524,6 +528,9 @@ class Radio:
     def status(self):
         self.capabilities.encode_arguments(Op.STATUS, {})
         _, body = self.session._request(Op.STATUS, self.index)
+        return self._decode_status(body)
+
+    def _decode_status(self, body):
         if not body:
             raise ProtocolError("Truncated radio status")
         try:

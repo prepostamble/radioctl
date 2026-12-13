@@ -19,6 +19,7 @@ Repository = "https://github.com/prepostamble/radioctl"
 
 [project.scripts]
 radioctl = "radioctl.apps.cli:main"
+radioctld = "radioctl.daemon:main"
 radioctl-compile-descriptor = "radioctl.compile_descriptor:main"
 radioctl-sim = "radioctl.sim.virtual:main"
 

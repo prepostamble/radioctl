@@ -1,5 +1,6 @@
 import argparse
 from contextlib import nullcontext, redirect_stderr, redirect_stdout
+from dataclasses import replace
 from io import StringIO
 import json
 from pathlib import Path
@@ -10,7 +11,7 @@ from unittest.mock import patch
 from radioctl import Configuration, Op, Session, __version__
 from radioctl.apps.cli import main, selected, visits
 from radioctl.apps.policy_cli import wait_for_tx
-from radioctl.capabilities import make_descriptor, read_descriptor
+from radioctl.capabilities import ConfigurationError, make_descriptor, read_descriptor
 from radioctl.sim.virtual import VirtualDevice, VirtualTransport, lora, virtual_link
 from radioctl.tx_policy import AirtimePolicy, AirtimeStatus
 
@@ -35,6 +36,23 @@ class StandaloneTest(unittest.TestCase):
         self.assertEqual(visit.configuration.fields[2], 125000)
         radio.capabilities.encode_arguments(Op.ACQUIRE, visit.arguments)
 
+    def test_scan_supplies_missing_lora_acquisition_defaults(self):
+        radio, = Session(virtual_link("lora-scan")).negotiate()
+        caps = radio.capabilities
+        args = SimpleNamespace(profile=None, schedule=None, order=None)
+        fields = {key: replace(field, default=None) for key, field in caps.operations[Op.ACQUIRE].items()}
+        for window in (None, 900):
+            with self.subTest(advertised_window=window):
+                fields[1] = replace(fields[1], default=window)
+                radio.capabilities = replace(caps, operations={**caps.operations, Op.ACQUIRE: fields})
+                visit, = visits(args, radio)
+                self.assertEqual(visit.arguments, {1: window or 250, 2: 2, 3: 22, 4: 10})
+                radio.capabilities.encode_arguments(Op.ACQUIRE, visit.arguments)
+
+        fields[2] = replace(fields[2], values=(4, 8, 16))
+        with self.assertRaisesRegex(ConfigurationError, "Use --profile"):
+            visits(args, radio)
+
     def test_schedule_order_and_single_receive_profile(self):
         radio, = Session(virtual_link("lora-scan")).negotiate()
         schedule = Path("examples/lora-schedule.json")
@@ -52,7 +70,7 @@ class StandaloneTest(unittest.TestCase):
         link = airtime_device()
         text = StringIO()
         with patch("radioctl.apps.cli.serial_frames", return_value=nullcontext(link)), redirect_stdout(text):
-            main(["capabilities"])
+            main(["capabilities", "--direct"])
 
         for line in ("Packet limits  RX 255 bytes   TX 32 bytes", "Request body limit  42 bytes",
                      "frequency  869.525 MHz", "sync-word  0x12", "coding-rate-denominator  4/5",
@@ -63,7 +81,7 @@ class StandaloneTest(unittest.TestCase):
         link = airtime_device()
         raw = StringIO()
         with patch("radioctl.apps.cli.serial_frames", return_value=nullcontext(link)), redirect_stdout(raw):
-            main(["capabilities", "--json"])
+            main(["capabilities", "--direct", "--json"])
         capabilities = json.loads(raw.getvalue())["capabilities"]
         self.assertEqual(capabilities["tx_fixed"]["fields"]["1"], 869525000)
         self.assertEqual(capabilities["tx_airtime"]["quarantine_ms"], 3961012)
@@ -73,7 +91,7 @@ class StandaloneTest(unittest.TestCase):
         stdout, stderr = StringIO(), StringIO()
         with (patch("radioctl.discovery.serial_candidates", return_value=()),
               redirect_stdout(stdout), redirect_stderr(stderr)):
-            main(["list"])
+            main(["list", "--direct"])
         self.assertEqual(stdout.getvalue(), "")
         self.assertIn("No USB serial ports found", stderr.getvalue())
 
@@ -84,7 +102,7 @@ class StandaloneTest(unittest.TestCase):
         with (patch("radioctl.discovery.serial_candidates", return_value=paths),
               patch("radioctl.discovery.probe", side_effect=errors),
               redirect_stdout(stdout), redirect_stderr(stderr)):
-            main(["list"])
+            main(["list", "--direct"])
         self.assertEqual(stdout.getvalue(), "")
         self.assertIn("/dev/ttyACM0: Permission denied", stderr.getvalue())
         self.assertIn("/dev/ttyACM1: HELLO timed out", stderr.getvalue())
@@ -99,7 +117,7 @@ class StandaloneTest(unittest.TestCase):
                 with (patch("radioctl.apps.cli.serial_frames", return_value=nullcontext(airtime_device())),
                       patch("radioctl.session.Radio.tx_policy", return_value=status),
                       patch.object(output, "isatty", return_value=tty), redirect_stdout(output)):
-                    main(["tx-policy", "--length", "32", *options])
+                    main(["tx-policy", "--direct", "--length", "32", *options])
                 if readable:
                     self.assertIn("TX gate  Closed", output.getvalue())
                     self.assertIn("Startup quarantine, 1 h 6 min 1.012 s remaining", output.getvalue())

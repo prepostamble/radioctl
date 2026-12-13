@@ -27,7 +27,7 @@ def run_cli(link, arguments, stdout, stderr):
 
     with (redirect_stdout(stdout), redirect_stderr(stderr), patch.dict("os.environ", TERM="xterm", NO_COLOR="1"),
           patch("radioctl.apps.cli.serial_frames", open_link)):
-        main(arguments)
+        main([*arguments, "--direct"])
 
 
 class RadioVisualTest(unittest.TestCase):

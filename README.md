@@ -121,6 +121,23 @@ The sender reports its TX completion. Check for a `Packet` event with
 `"payload_hex": "68656c6c6f"` on the receiver to confirm delivery.
 The receiver exits after the first packet matching the prefix.
 
+## Share a radio between terminals
+
+Run the optional daemon with `radioctld --device /dev/ttyACM0`.
+The following commands can then run in separate terminals against the
+same device.
+
+```sh
+radioctl rx --device /dev/ttyACM0 --profile nemesh-rx.json --visual
+radioctl stats --device /dev/ttyACM0 --watch
+radioctl capabilities --device /dev/ttyACM0
+radioctl subscribe --device /dev/ttyACM0
+```
+
+Use `radioctl daemon status` to check the connection. The
+[daemon guide](docs/radioctl-daemon.md) covers direct mode, policy queries,
+USB reconnection, the optional user service, and Debian packaging.
+
 ## File transfer and remote administration
 
 radioctl gives applications access to individual radio packets through

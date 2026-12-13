@@ -29,7 +29,7 @@ def cli(link, *args, error=None):
     with (patch("radioctl.apps.cli.serial_frames", return_value=nullcontext(link)),
           redirect_stdout(stdout), redirect_stderr(stderr)):
         try:
-            main([*args, "--json"])
+            main([*args, "--direct", "--json"])
         except SystemExit as status:
             if status.code != 1 or error is None:
                 raise AssertionError(stderr.getvalue()) from status

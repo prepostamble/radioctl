@@ -10,8 +10,8 @@ from .session import Rejected, Session
 
 
 def check(transport, *, exercise_rx=False, profile=None, radio_index=0):
-    """Check discovery and status on every radio, optionally verify one configuration through RX."""
-    session = Session(transport)
+    """Check discovery and status through a framed transport or an existing Session."""
+    session = transport if isinstance(transport, Session) else Session(transport)
     radios = session.negotiate()
     if not 0 <= radio_index < len(radios):
         raise ConfigurationError("invalid_radio", "Selected radio index is outside the enumerated set")

@@ -1,0 +1,16 @@
+[Unit]
+Description=radioctl userspace radio daemon
+
+[Service]
+Type=simple
+Environment="RADIOCTLD_ARGS=--device /dev/ttyACM0"
+EnvironmentFile=-%h/.config/radioctl/daemon.env
+ExecStart=/usr/bin/radioctld --socket %t/radioctl/control.sock $RADIOCTLD_ARGS
+RuntimeDirectory=radioctl
+RuntimeDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

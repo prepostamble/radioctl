@@ -36,6 +36,12 @@ Scanning also shows the visit order and per-profile totals. Use `--schedule exam
 radio timings appear when the device supplies them. Scans run until you press
 Ctrl+C and show the totals when they stop. Use `--seconds 60` for a timed scan.
 
+With no profile or schedule, `scan` uses the current PHY or the
+device's default PHY. If the device omits a standard LoRa acquisition
+default, radioctl uses a 250 ms window, two CAD symbols, peak 22, and
+minimum 10 where the advertised settings permit those values. Supply an
+explicit profile or schedule for different thresholds or additional arguments.
+
 When stdout is piped or redirected, JSONL still goes to stdout and the dashboard
 uses stderr if it is a terminal. When both streams are redirected, the command
 uses its standard output format. `--log FILE` and `--raw FILE` remain available

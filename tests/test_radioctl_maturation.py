@@ -43,10 +43,10 @@ class MaturationTest(unittest.TestCase):
               contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors)):
             if status:
                 with self.assertRaises(SystemExit) as end:
-                    main(arguments)
+                    main([*arguments, "--direct"])
                 self.assertEqual(end.exception.code, status)
             else:
-                main(arguments)
+                main([*arguments, "--direct"])
         return output.getvalue(), errors.getvalue()
 
     def test_golden_frames_and_framing_recovery(self):

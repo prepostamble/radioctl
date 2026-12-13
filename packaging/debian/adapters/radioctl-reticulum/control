@@ -1,0 +1,6 @@
+Depends: radioctl (>= 0.1.2)
+Suggests: python3-venv
+Description: Reticulum interface for radioctl-managed packet radios
+ Provides an optional Reticulum interface module for standalone Reticulum
+ and MeshChat, with sample configurations and instructions. Reticulum
+ runs in a user-managed Python environment.

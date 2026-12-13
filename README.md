@@ -22,6 +22,9 @@ Use `radioctl --version` to see the CLI version, entry point and loaded
 package. If an older copy in `~/.local/bin` takes precedence, use
 `/usr/bin/radioctl` to select the Debian-installed copy.
 
+The optional `radioctl-reticulum` package requires radioctl 0.1.2 or newer.
+See the [adapter installation and activation guide](adapters/reticulum/README.md#install-the-debian-packages).
+
 ### From source
 
 From the repository checkout, install into a Python virtual environment.
@@ -177,6 +180,7 @@ controllers connected to an SX126x.
 ## Documentation
 
 - [CLI and portable profiles](docs/radioctl-cli.md)
+- [Experimental Reticulum and MeshChat adapter](adapters/reticulum/README.md)
 - [Python API](docs/radioctl-user-api.md)
 - [Base wire ABI](docs/radioctl-abi.md) and [ABI 1.2 extensions](docs/radioctl-abi-1.2.md)
 - [Capability descriptors](docs/radioctl-descriptors.md) and [identifier registry](docs/radioctl-registry.md)

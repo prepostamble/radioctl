@@ -1,0 +1,43 @@
+name: Debian packages
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pip python3-setuptools python3-wheel
+      - name: Build core and optional packages
+        run: |
+          env PATH=/usr/bin:/bin tools/build-deb.sh build/debian/release
+          env PATH=/usr/bin:/bin DEB_REVISION=1+test tools/build-deb.sh build/debian/upgrade
+      - name: Verify installation and upgrade in Debian
+        run: |
+          docker run --rm \
+            -v "$PWD/build/debian:/packages:ro" \
+            -v "$PWD/packaging/debian/test-install.sh:/test-install.sh:ro" \
+            debian:bookworm-slim sh -ec '
+              printf "%s\n" "path-include /usr/share/doc/radioctl-reticulum/*" \
+                > /etc/dpkg/dpkg.cfg.d/zz-radioctl-docs
+              apt-get update
+              sh /test-install.sh /packages/release/radioctl_*.deb /packages/release/radioctl-reticulum_*.deb \
+                /packages/upgrade/radioctl_*.deb /packages/upgrade/radioctl-reticulum_*.deb
+            '
+      - uses: actions/upload-artifact@v7
+        with:
+          name: radioctl-debs
+          path: build/debian/release/*.deb
+          if-no-files-found: error

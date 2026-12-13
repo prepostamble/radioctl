@@ -1,0 +1,4 @@
+adapters/reticulum/RadioctlInterface.py usr/share/radioctl/adapters/reticulum/RadioctlInterface.py
+adapters/reticulum/reticulum-lab.json usr/share/doc/radioctl-reticulum/examples/reticulum-lab.json
+adapters/reticulum/reticulum-config.example usr/share/doc/radioctl-reticulum/examples/reticulum-config.example
+adapters/reticulum/README.md usr/share/doc/radioctl-reticulum/README.md

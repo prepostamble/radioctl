@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "name": "Reticulum lab link",
+  "description": "Example for two radios with matching LoRa PHYs. Check both capability descriptors before TX.",
+  "modulation": "lora",
+  "parameters": {
+    "frequency": "869.525 MHz",
+    "bandwidth": "125 kHz",
+    "spreading-factor": 7,
+    "coding-rate-denominator": 5,
+    "sync-word": "0x12",
+    "preamble": "8 symbols"
+  },
+  "requires": {
+    "operations": ["rx"]
+  }
+}

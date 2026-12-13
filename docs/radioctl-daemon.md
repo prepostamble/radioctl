@@ -88,10 +88,25 @@ or enable it at login with `systemctl --user enable --now radioctld.service`.
 Without an environment file it manages `/dev/ttyACM0`. The service inherits
 your access to the serial devices.
 
-To build a Debian package from the checkout, use
-`tools/build-deb.sh`. The build uses Python with pip, setuptools and wheel,
-and the Debian packaging tools. It installs the daemon entry point and
-the optional user unit.
+## Debian builds
+
+Run `tools/build-deb.sh` from the checkout to produce the core package
+and optional adapter packages in `build/debian/`. Pass an alternate
+output directory as the first argument. The build uses pip, setuptools,
+wheel and dpkg-deb. It builds a local wheel without fetching or installing
+Python packages. The core package includes the daemon entry point and
+optional user unit.
+
+The [Debian workflow](../.github/workflows/debian.yml) builds and tests both
+packages on version tags and manual runs. Its `radioctl-debs` artifact
+contains the release binaries for attachment to the GitHub release.
+
+To add another optional package, create a directory for it under
+`packaging/debian/adapters/`. The directory name is the Debian package
+name. Its `control` file defines dependencies and the description. Its
+`install` file maps one checkout-relative source file per line to a
+destination relative to the filesystem root. The builder supplies the
+shared version and metadata and stages each package separately.
 
 ## IPC and transport boundary
 

@@ -1,0 +1,16 @@
+[reticulum]
+  enable_transport = no
+  share_instance = no
+
+[interfaces]
+  [[Radioctl lab]]
+    type = RadioctlInterface
+    enabled = yes
+    outgoing = no
+    allow_tx = no
+    device = /dev/ttyACM0
+    radio = 0
+    profile = ~/.config/radioctl/reticulum-lab.json
+    network = 7a31
+    frame_bytes = 32
+    packet_lifetime = 120

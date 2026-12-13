@@ -51,32 +51,53 @@ if test -n "$(git -C "$source_root" status --porcelain)"; then
     revision="$revision with working-tree changes"
 fi
 
-cp -R -- "$source_root/docs" "$source_root/examples" "$docs/"
-install -m644 "$source_root/LICENSE" "$docs/copyright"
-install -Dm644 "$source_root/tools/radioctl.bash" "$stage/usr/share/bash-completion/completions/radioctl"
-install -Dm644 "$source_root/packaging/systemd/radioctld.service" "$stage/usr/lib/systemd/user/radioctld.service"
-cat > "$stage/DEBIAN/control" <<CONTROL
-Package: radioctl
+build_package() {
+    local package=$1 package_stage=$2 package_docs metadata=$3
+    package_docs="$package_stage/usr/share/doc/$package"
+    install -Dm644 "$source_root/LICENSE" "$package_docs/copyright"
+    cat > "$package_docs/changelog.Debian" <<CHANGELOG
+$package ($package_version) unstable; urgency=medium
+
+  * Build from revision $revision.
+
+ -- $maintainer  $(LC_ALL=C.UTF-8 date -R -d "@$SOURCE_DATE_EPOCH")
+CHANGELOG
+    gzip -n -9 "$package_docs/changelog.Debian"
+    mkdir -p "$package_stage/DEBIAN"
+    cat > "$package_stage/DEBIAN/control" <<CONTROL
+Package: $package
 Version: $package_version
 Section: hamradio
 Priority: optional
 Architecture: all
-Depends: python3 (>= 3.10)
-Installed-Size: $(du -sk "$stage/usr" | cut -f1)
+Installed-Size: $(du -sk "$package_stage/usr" | cut -f1)
 Maintainer: $maintainer
 Homepage: https://github.com/prepostamble/radioctl
+$metadata
+CONTROL
+    find "$package_stage" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
+    dpkg-deb --root-owner-group --build "$package_stage" "$output_dir/${package}_${package_version}_all.deb"
+}
+
+cp -R -- "$source_root/docs" "$source_root/examples" "$docs/"
+install -Dm644 "$source_root/tools/radioctl.bash" "$stage/usr/share/bash-completion/completions/radioctl"
+install -Dm644 "$source_root/packaging/systemd/radioctld.service" "$stage/usr/lib/systemd/user/radioctld.service"
+core_metadata=$(cat <<'CONTROL'
+Depends: python3 (>= 3.10)
 Description: Linux packet-radio command line tools and library
  Discover and configure radios, receive packets, scan channels and use
  advertised transmit commands. Includes the optional radioctld userspace
  daemon, a capability descriptor compiler and a virtual radio simulator.
 CONTROL
-cat > "$docs/changelog.Debian" <<CHANGELOG
-radioctl ($package_version) unstable; urgency=medium
+)
+build_package radioctl "$stage" "$core_metadata"
 
-  * Build the userspace package from revision $revision.
-
- -- $maintainer  $(LC_ALL=C.UTF-8 date -R -d "@$SOURCE_DATE_EPOCH")
-CHANGELOG
-gzip -n -9 "$docs/changelog.Debian"
-find "$stage" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
-dpkg-deb --root-owner-group --build "$stage" "$output_dir/radioctl_${package_version}_all.deb"
+for manifest in "$source_root"/packaging/debian/adapters/*; do
+    test -d "$manifest" || continue
+    package=${manifest##*/}
+    adapter_stage="$work_dir/$package"
+    while read -r origin target; do
+        install -Dm644 "$source_root/$origin" "$adapter_stage/$target"
+    done < "$manifest/install"
+    build_package "$package" "$adapter_stage" "$(<"$manifest/control")"
+done

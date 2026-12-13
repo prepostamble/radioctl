@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "name": "LoRaWAN EU868 868.3 MHz DR5 uplink",
+  "modulation": "lora",
+  "parameters": {
+    "frequency": "868.3 MHz",
+    "bandwidth": "125 kHz",
+    "spreading-factor": 7,
+    "coding-rate-denominator": 5,
+    "sync-word": "0x34",
+    "preamble": "8 symbols"
+  },
+  "requires": {
+    "operations": [
+      "rx"
+    ]
+  }
+}

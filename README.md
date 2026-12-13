@@ -28,6 +28,9 @@ radioctl config explain --device /dev/ttyACM0
 radioctl rx --device /dev/ttyACM0 --profile examples/lora-rx.json --visual
 ```
 
+For UK and EU LoRa receive profiles and a mixed scan schedule, see the
+[example configurations](examples/uk-lora/README.md).
+
 ## USB controller firmware
 
 Build the optional [USB Controller Firmware](firmware/usb-controller/README.md)

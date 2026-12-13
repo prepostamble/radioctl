@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "name": "Meshtastic EU_868 LongFast",
+  "modulation": "lora",
+  "parameters": {
+    "frequency": "869.525 MHz",
+    "bandwidth": "250 kHz",
+    "spreading-factor": 11,
+    "coding-rate-denominator": 5,
+    "sync-word": "0x2B",
+    "preamble": "16 symbols"
+  },
+  "requires": {
+    "operations": [
+      "rx"
+    ]
+  }
+}

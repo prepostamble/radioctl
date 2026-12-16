@@ -28,7 +28,7 @@ CONTROLLER_METADATA = (
 )
 
 
-def descriptor(variant="uk-869"):
+def descriptor(variant="uk-869", *, modern=False):
     operations = {op: ACQUISITION if op == Op.ACQUIRE else ()
                   for op in (Op.CONFIGURE, Op.RX, Op.ACQUIRE, Op.TX, Op.CANCEL, Op.STATUS, Op.RSSI, Op.READ_CONFIG)}
     if variant == "rx-433":
@@ -41,7 +41,8 @@ def descriptor(variant="uk-869"):
         operations[Op.TX_POLICY] = ()
         return make_descriptor("Controller", 255, 32, {LORA: PHY}, operations, CONTROLLER_METADATA,
                                sum(Observation), UK_TX_PHY, (0, 0), tx_requires_rx=True,
-                               defaults=(UK_TX_PHY,), max_request=42, upgrade_minor=2,
+                               defaults=(UK_TX_PHY,), max_request=42, upgrade_minor=None if modern else 2,
+                               minor=2 if modern else 1, confirmation=7 if modern else None,
                                tx_airtime=UK_TX_POLICY)
     if variant != "legacy-868":
         raise ValueError(f"Unknown controller descriptor variant {variant}")

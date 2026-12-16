@@ -1,0 +1,301 @@
+{
+  "source": "866376f7548fc35522d5f9d42df132ca7d978890",
+  "variants": {
+    "uk-869": {
+      "resources": {
+        "before": {
+          "schema": 1,
+          "image_sha256": "f392ed42940c7febb296b92c5a7a33272806d9297111b50d8296d0eeb1a86034",
+          "flash": {
+            "used": 13826,
+            "limit": 14336,
+            "free": 510
+          },
+          "iram": {
+            "static_and_reserved": 168,
+            "capacity": 256,
+            "stack_start": 168,
+            "stack_available": 88,
+            "stack_high_water": null
+          },
+          "xram": {
+            "paged": 93,
+            "external": 473,
+            "usb_buffer_bytes": 144,
+            "usb_reserved": 148,
+            "used": 714,
+            "capacity": 1024,
+            "free": 310,
+            "usb_endpoints": {
+              "Ep0Buffer": {
+                "address": 0,
+                "bytes": 8
+              },
+              "Ep1Buffer": {
+                "address": 10,
+                "bytes": 8
+              },
+              "Ep2Buffer": {
+                "address": 20,
+                "bytes": 128
+              }
+            }
+          }
+        },
+        "after": {
+          "schema": 1,
+          "image_sha256": "9965791ec51059b02229107ab8c00102e45aff735f6917250fafa00ef756bca6",
+          "flash": {
+            "used": 13936,
+            "limit": 14336,
+            "free": 400
+          },
+          "iram": {
+            "static_and_reserved": 166,
+            "capacity": 256,
+            "stack_start": 166,
+            "stack_available": 90,
+            "stack_high_water": null
+          },
+          "xram": {
+            "paged": 93,
+            "external": 473,
+            "usb_buffer_bytes": 144,
+            "usb_reserved": 148,
+            "used": 714,
+            "capacity": 1024,
+            "free": 310,
+            "usb_endpoints": {
+              "Ep0Buffer": {
+                "address": 0,
+                "bytes": 8
+              },
+              "Ep1Buffer": {
+                "address": 10,
+                "bytes": 8
+              },
+              "Ep2Buffer": {
+                "address": 20,
+                "bytes": 128
+              }
+            }
+          }
+        }
+      },
+      "sdcc_section_deltas": {
+        "entry.c.rel": {
+          "CSEG": 16
+        },
+        "serial.c.rel": {},
+        "tx_policy.c.rel": {},
+        "usb_descriptors.c.rel": {},
+        "radio_tx.c.rel": {},
+        "scanner.c.rel": {},
+        "radio_hal.c.rel": {},
+        "usb_controller.ino.cpp.rel": {
+          "DSEG": -2,
+          "CSEG": 132,
+          "CONST": -38
+        }
+      }
+    },
+    "legacy-868": {
+      "resources": {
+        "before": {
+          "schema": 1,
+          "image_sha256": "ccc753bde6e763eb3f91eeaf7e316f533284a9eec487463f42435e40fc76b077",
+          "flash": {
+            "used": 12440,
+            "limit": 14336,
+            "free": 1896
+          },
+          "iram": {
+            "static_and_reserved": 153,
+            "capacity": 256,
+            "stack_start": 156,
+            "stack_available": 100,
+            "stack_high_water": null
+          },
+          "xram": {
+            "paged": 85,
+            "external": 425,
+            "usb_buffer_bytes": 144,
+            "usb_reserved": 148,
+            "used": 658,
+            "capacity": 1024,
+            "free": 366,
+            "usb_endpoints": {
+              "Ep0Buffer": {
+                "address": 0,
+                "bytes": 8
+              },
+              "Ep1Buffer": {
+                "address": 10,
+                "bytes": 8
+              },
+              "Ep2Buffer": {
+                "address": 20,
+                "bytes": 128
+              }
+            }
+          }
+        },
+        "after": {
+          "schema": 1,
+          "image_sha256": "98b979122e19e807bb884870159722140b956b2c72cbcb95dec8b4eac5288d89",
+          "flash": {
+            "used": 12577,
+            "limit": 14336,
+            "free": 1759
+          },
+          "iram": {
+            "static_and_reserved": 151,
+            "capacity": 256,
+            "stack_start": 154,
+            "stack_available": 102,
+            "stack_high_water": null
+          },
+          "xram": {
+            "paged": 85,
+            "external": 425,
+            "usb_buffer_bytes": 144,
+            "usb_reserved": 148,
+            "used": 658,
+            "capacity": 1024,
+            "free": 366,
+            "usb_endpoints": {
+              "Ep0Buffer": {
+                "address": 0,
+                "bytes": 8
+              },
+              "Ep1Buffer": {
+                "address": 10,
+                "bytes": 8
+              },
+              "Ep2Buffer": {
+                "address": 20,
+                "bytes": 128
+              }
+            }
+          }
+        }
+      },
+      "sdcc_section_deltas": {
+        "usb_descriptors.c.rel": {},
+        "entry.c.rel": {
+          "CSEG": 16
+        },
+        "radio_tx.c.rel": {},
+        "tx_policy.c.rel": {},
+        "radio_hal.c.rel": {},
+        "serial.c.rel": {},
+        "scanner.c.rel": {},
+        "usb_controller.ino.cpp.rel": {
+          "DSEG": -2,
+          "BSEG": 1,
+          "CSEG": 162,
+          "CONST": -41
+        }
+      }
+    },
+    "rx-433": {
+      "resources": {
+        "before": {
+          "schema": 1,
+          "image_sha256": "68e12790184ed9d18acfef729fd0bee42778a074f9e4d8b0280f038e2bcf98d7",
+          "flash": {
+            "used": 11279,
+            "limit": 14336,
+            "free": 3057
+          },
+          "iram": {
+            "static_and_reserved": 152,
+            "capacity": 256,
+            "stack_start": 152,
+            "stack_available": 104,
+            "stack_high_water": null
+          },
+          "xram": {
+            "paged": 80,
+            "external": 400,
+            "usb_buffer_bytes": 144,
+            "usb_reserved": 148,
+            "used": 628,
+            "capacity": 1024,
+            "free": 396,
+            "usb_endpoints": {
+              "Ep0Buffer": {
+                "address": 0,
+                "bytes": 8
+              },
+              "Ep1Buffer": {
+                "address": 10,
+                "bytes": 8
+              },
+              "Ep2Buffer": {
+                "address": 20,
+                "bytes": 128
+              }
+            }
+          }
+        },
+        "after": {
+          "schema": 1,
+          "image_sha256": "3170322a8e2991b0e02026e553d5e369321812611c34c6fd138a0df44133697e",
+          "flash": {
+            "used": 11384,
+            "limit": 14336,
+            "free": 2952
+          },
+          "iram": {
+            "static_and_reserved": 150,
+            "capacity": 256,
+            "stack_start": 150,
+            "stack_available": 106,
+            "stack_high_water": null
+          },
+          "xram": {
+            "paged": 80,
+            "external": 400,
+            "usb_buffer_bytes": 144,
+            "usb_reserved": 148,
+            "used": 628,
+            "capacity": 1024,
+            "free": 396,
+            "usb_endpoints": {
+              "Ep0Buffer": {
+                "address": 0,
+                "bytes": 8
+              },
+              "Ep1Buffer": {
+                "address": 10,
+                "bytes": 8
+              },
+              "Ep2Buffer": {
+                "address": 20,
+                "bytes": 128
+              }
+            }
+          }
+        }
+      },
+      "sdcc_section_deltas": {
+        "tx_policy.c.rel": {},
+        "usb_descriptors.c.rel": {},
+        "serial.c.rel": {},
+        "entry.c.rel": {
+          "CSEG": 16
+        },
+        "radio_hal.c.rel": {},
+        "scanner.c.rel": {},
+        "radio_tx.c.rel": {},
+        "usb_controller.ino.cpp.rel": {
+          "DSEG": -2,
+          "BSEG": 1,
+          "CSEG": 130,
+          "CONST": -41
+        }
+      }
+    }
+  }
+}

@@ -7,6 +7,10 @@ and handlers that enforce the advertised contract. The
 [wire ABI](radioctl-abi.md) and [descriptor format](radioctl-descriptors.md)
 are the protocol references.
 
+To reuse the C implementation, start with the
+[portable firmware porting guide](../firmware/usb-controller/PORTING.md).
+Its minimal example works with a C99 compiler and no USB or radio SDK.
+
 Start with one receive-only radio, one modulation and one outstanding RX
 operation. The example below uses ABI 1.1. Follow the
 [ABI 1.2 negotiation rules](radioctl-abi-1.2.md#negotiation) if your device
@@ -111,7 +115,7 @@ make -C firmware/usb-controller test CFLAGS='-fsanitize=undefined -fno-sanitize-
 The target build writes
 `firmware/usb-controller/build/rx-433/usb_controller.ino.hex` and
 `resources.json`. The target uses the
-[reference wiring](../firmware/usb-controller/src/board.h). For a different
+[reference wiring](../firmware/usb-controller/targets/controller/board.h). For a different
 board, keep the wire ABI and adapt the pin mapping, clock, radio driver
 and hardware policy to your design.
 

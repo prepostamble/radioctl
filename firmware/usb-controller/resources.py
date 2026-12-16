@@ -20,6 +20,10 @@ def memory_area(text, label):
 def read_resources(image):
     mem = image.with_suffix(".mem").read_text()
     symbols = image.with_suffix(".map").read_text()
+    if "Undefined Global" in symbols or not re.search(
+        r"^C:\s+0*[1-9a-fA-F][0-9a-fA-F]*\s+_scan_io_irq\s+", symbols, re.M
+    ):
+        raise ValueError("Unresolved firmware symbol or missing IRQ input")
     if image.stem == "usb_controller.ino" and not re.search(
         r"^C:\s+[0-9a-fA-F]+\s+__mcs51_genXRAMCLEAR\b", symbols, re.M
     ):

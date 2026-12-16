@@ -41,3 +41,12 @@ void main(void)
     for (;;)
         loop();
 }
+
+bool scan_io_irq(void)
+{
+    if (scan_dio1_seen) {
+        scan_dio1_seen = 0;
+        return true;
+    }
+    return RADIO_DIO1;
+}

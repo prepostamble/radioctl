@@ -1,9 +1,22 @@
 # USB Controller Firmware
 
-This firmware runs on a CH552 USB microcontroller connected to an SX126x
-packet radio. It implements USB CDC, the radioctl wire protocol, continuous
-receive, channel activity detection, and device-enforced transmission policy
-on TX-capable variants. The Python host can be installed and used independently.
+The [portable C firmware core](core/engine.h) implements the radioctl ABI
+and operation lifecycle for one radio. The reference targets use a CH552,
+USB CDC and an SX126x. The native targets use only C99 and generated headers.
+No firmware build is required to install the Python host.
+
+- [Implement a backend, platform or transport](PORTING.md)
+- [Minimal frame-oriented receiver](examples/minimal/main.c)
+- [Native virtual targets](examples/native/backend.h)
+- [Validation and resource comparison](validation/README.md)
+
+Run the host-side tests from this directory with Python 3.10+, Make and a C99 compiler.
+
+```sh
+make minimal
+make native
+make test CFLAGS='-fsanitize=undefined -fno-sanitize-recover=all'
+```
 
 ## Targets
 
@@ -42,7 +55,7 @@ make -C firmware/usb-controller test CFLAGS='-fsanitize=undefined -fno-sanitize-
 
 Each build writes `build/<variant>/usb_controller.ino.hex` and
 `resources.json` here. The firmware expects the GPIO wiring defined in
-[board.h](src/board.h). Changing wiring or radio modules requires independent
+[board.h](targets/controller/board.h). Changing wiring or radio modules requires independent
 verification of the interlocks, RF switch, reference clock and power
 configuration. The tests run on the host with simulated SPI, USB and timing.
 

@@ -3,12 +3,6 @@
 
 void board_init_radio_pins(void)
 {
-    const uint8_t p1_outputs = (1 << 5) | (1 << 7);
-    const uint8_t p1_inputs = (1 << 1) | (1 << 4);
-    const uint8_t p1_miso = 1 << 6;
-    const uint8_t p3_outputs = (1 << 0) | (1 << 1) | (1 << 3) | (1 << 4);
-    const uint8_t p3_dio1 = 1 << 2;
-
     /* These pins use GPIO even if an alternate function was enabled earlier. */
     SPI0_CTRL &= ~(bS0_MISO_OE | bS0_MOSI_OE | bS0_SCK_OE);
     SCON = 0;
@@ -26,10 +20,10 @@ void board_init_radio_pins(void)
     RADIO_MISO = 1;
 
     /* Preserve unrelated pins, including the two USB pins on port 3. */
-    P1_MOD_OC = (P1_MOD_OC & ~(p1_outputs | p1_inputs)) | p1_miso;
-    P1_DIR_PU = (P1_DIR_PU & ~p1_inputs) | p1_outputs | p1_miso;
-    P3_MOD_OC &= ~(p3_outputs | p3_dio1);
-    P3_DIR_PU = (P3_DIR_PU & ~p3_dio1) | p3_outputs;
+    P1_MOD_OC = (P1_MOD_OC & ~(BOARD_P1_OUTPUTS | BOARD_P1_INPUTS)) | BOARD_P1_MISO;
+    P1_DIR_PU = (P1_DIR_PU & ~BOARD_P1_INPUTS) | BOARD_P1_OUTPUTS | BOARD_P1_MISO;
+    P3_MOD_OC &= ~(BOARD_P3_OUTPUTS | BOARD_P3_DIO1);
+    P3_DIR_PU = (P3_DIR_PU & ~BOARD_P3_DIO1) | BOARD_P3_OUTPUTS;
 }
 
 static bool wait_radio_ready(void)

@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /* Drive the real CDC parser and radio operation FSM through text frames. */
+#define FW_ROM __code
 #define RADIOCTL_DESCRIPTOR
 #include "sim_sx1262.h"
 
-#define scan_io_irq board_scan_io_irq
 #ifndef RADIOCTL_SIM_SKETCH
-#define RADIOCTL_SIM_SKETCH "../src/usb_controller.ino"
+#define RADIOCTL_SIM_SKETCH "../targets/controller/usb_controller.ino"
 #endif
 #include RADIOCTL_SIM_SKETCH
-#undef scan_io_irq
 
 bool P1_1 = true, P3_2;
-volatile bool UpPoint2BusyFlag, scan_dio1_seen;
+volatile bool UpPoint2BusyFlag;
 static char host_line[256];
 static uint8_t host_at, host_length;
 static uint8_t per_flush;
@@ -130,6 +129,14 @@ int main(void)
         else if (!strcmp(host_line, ":packet\n")) {
             full_payload = true;
             raise_irq(RX_DONE | RX_TIMEOUT);
+        } else if (!strcmp(host_line, ":disconnect-during-read\n")) {
+            uint8_t reads = op_count[0x1e];
+            full_payload = true;
+            raise_irq(RX_DONE);
+            for (frames = 0; frames < 1000 && op_count[0x1e] == reads; ++frames)
+                advance(1);
+            assert(op_count[0x1e] != reads);
+            lost = true;
         } else if (!strcmp(host_line, ":crc\n"))
             raise_irq(RX_DONE | CRC_ERROR);
         else if (!strcmp(host_line, ":header-error\n"))

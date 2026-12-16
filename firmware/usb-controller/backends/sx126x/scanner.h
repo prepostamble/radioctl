@@ -104,6 +104,12 @@ extern uint8_t scan_rssi;
 
 #ifdef CONTROLLER_RADIOCTL
 #include "radioctl_abi.h"
+#define CTL_IDLE CTL_STATE_IDLE
+#define CTL_STARTING CTL_STATE_STARTING
+#define CTL_RECEIVING CTL_STATE_RX
+#define CTL_ACQUIRING CTL_STATE_ACQUIRING
+#define CTL_DISABLED_STATE CTL_STATE_DISABLED
+#define CTL_FAULT_STATE CTL_STATE_FAULT
 extern uint8_t execution;
 extern uint8_t execution_done;
 extern uint16_t execution_flags;

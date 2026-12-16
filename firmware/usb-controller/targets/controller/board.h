@@ -16,6 +16,12 @@
 #define RADIO_RXEN P3_4
 #define RADIO_ENABLED P1_1
 
+#define BOARD_P1_OUTPUTS ((1 << 5) | (1 << 7))
+#define BOARD_P1_INPUTS ((1 << 1) | (1 << 4))
+#define BOARD_P1_MISO (1 << 6)
+#define BOARD_P3_OUTPUTS ((1 << 0) | (1 << 1) | (1 << 3) | (1 << 4))
+#define BOARD_P3_DIO1 (1 << 2)
+
 void board_init_radio_pins(void);
 #ifdef CONTROLLER_RADIOCTL
 bool radioctl_usb_session_lost(void);

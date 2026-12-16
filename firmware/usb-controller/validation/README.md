@@ -1,5 +1,8 @@
 # Firmware framework validation
 
+This page records the framework baseline at commit `56d89fe`. For current
+UK TX behaviour and build sizes see [255-byte TX recovery](tx255.md).
+
 ## Scope
 
 The baseline is public commit `866376f7548fc35522d5f9d42df132ca7d978890`

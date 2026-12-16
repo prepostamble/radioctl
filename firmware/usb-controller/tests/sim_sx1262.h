@@ -50,6 +50,11 @@ bool scan_io_irq(void) { return pending != 0 && !mask_dio1; }
 void scan_io_reset(bool level)
 {
     released = level;
+#ifdef TEST_TX_PINS
+    P1_5 = level;
+    if (!level)
+        P3_2 = false;
+#endif
     if (!level) {
         ++resets;
         pending = 0;

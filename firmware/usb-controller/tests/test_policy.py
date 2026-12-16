@@ -50,11 +50,11 @@ class LedgerTest(unittest.TestCase):
 
     def test_all_fixed_phy_lengths_and_known_vectors(self):
         # Independent Semtech form in integer microseconds, with documented RF margin.
-        for length in range(1, 33):
+        for length in range(1, 256):
             groups = (8*length - 4*7 + 28 + 16 + 27)//28
             toa = 12544 + (8 + 5*groups)*1024
             self.assertEqual(self.estimate(length), (toa + 4000 + 9999)//10000)
-        self.assertEqual([self.estimate(n) for n in (1, 8, 32)], [3, 5, 8])
+        self.assertEqual([self.estimate(n) for n in (0, 1, 8, 32, 255)], [0, 3, 5, 8, 41])
 
     def test_exhaustion_boot_and_last_in_bucket_window(self):
         start = (1 << 32) - 101
@@ -63,13 +63,18 @@ class LedgerTest(unittest.TestCase):
         self.assertFalse(self.reserve(start + BOOT - 1))
         t = start + BOOT
         self.commit(t)
-        for i in range(899, 0, -1):
+        # 552 uncertain attempts plus a 55-unit charge leave exactly
+        # one more 65-unit reservation available.
+        for i in range(553, 2, -1):
             self.commit(t + BUCKET_MS - 8*i)
+        self.commit(t + BUCKET_MS - 16, observed=429, sent=True, size=255)
+        self.assertEqual(self.used(), 35935)
+        self.commit(t + BUCKET_MS - 8)
         self.assertEqual(self.used(), 36000)
         self.assertFalse(self.reserve(t + 12 * BUCKET_MS))
         self.assertFalse(self.reserve(t + 13 * BUCKET_MS - 1))
         self.assertTrue(self.reserve(t + 13 * BUCKET_MS))
-        self.assertEqual(self.used(), 40)
+        self.assertEqual(self.used(), 65)
         self.init(t + 13 * BUCKET_MS)
         self.assertFalse(self.flags() & 1)
         self.arm()
@@ -80,18 +85,26 @@ class LedgerTest(unittest.TestCase):
         self.arm()
         self.assertTrue(self.reserve(BOOT))
         self.assertTrue(self.pending())
-        self.assertEqual(self.used(), 40)
+        self.assertEqual(self.used(), 65)
         self.assertFalse(self.reserve(BOOT))
         self.observed.value = 300
         self.finish(BOOT + 300, 1, False)
-        self.assertEqual(self.used(), 40)
+        self.assertEqual(self.used(), 65)
         self.assertEqual(self.wait(BOOT + 307), 1)
         self.assertFalse(self.reserve(BOOT + 307))
-        self.commit(BOOT + 310, observed=311, sent=True)
-        self.assertEqual(self.used(), 80)
+        self.commit(BOOT + 310, observed=510, sent=True)
+        self.assertEqual(self.used(), 130)
         self.assertEqual(self.flags() & 4, 4)
         self.arm()
         self.assertFalse(self.reserve(BOOT + 15_000_000))
+
+    def test_long_frame_timing_boundary(self):
+        for elapsed, expected, fault in ((0, 41, False), (400, 51, False), (509, 65, False),
+                                         (510, 65, True), (65535, 65, True)):
+            self.init(0)
+            self.arm()
+            self.commit(BOOT, observed=elapsed, sent=True, size=255)
+            self.assertEqual((self.used(), bool(self.flags() & 4)), (expected, fault))
 
     def test_random_mixed_traffic_under_fast_clock(self):
         rng = random.Random(903)
@@ -112,13 +125,13 @@ class LedgerTest(unittest.TestCase):
             accepted += 1
             while recent and recent[0][0] <= real-3600000:
                 charged -= recent.popleft()[1]
-            self.assertLessEqual(charged + 400, MAX_AIRTIME)
-            length = rng.randint(1,32)
+            self.assertLessEqual(charged + 650, MAX_AIRTIME)
+            length = rng.randint(1,255)
             sent = rng.randrange(8) != 0
-            tx_end = real + (rng.randint(12,115) if sent else rng.randint(0,280))
+            tx_end = real + (rng.randint(12,410) if sent else rng.randint(0,450))
             self.observed.value = (tx_end-real)*11//10
             self.finish((base + tx_end*11//10) & 0xffffffff, length, sent)
-            retained = (max(self.estimate(length),(self.observed.value+11)//8) if sent else 40)*10
+            retained = (max(self.estimate(length),(self.observed.value+11)//8) if sent else 65)*10
             recent.append((tx_end,retained))
             charged += retained
             self.assertLessEqual(charged, MAX_AIRTIME)
@@ -153,7 +166,7 @@ class FirmwarePolicyTest(unittest.TestCase):
         self.assertEqual(self.radio.capabilities.tx_fixed, UK_TX_PHY)
         self.assertEqual(self.radio.capabilities.tx_airtime, UK_TX_POLICY)
         self.assertEqual(self.radio.capabilities.tx_quiet_ms, 0)
-        for body in (b"", b"\x00", b"\x21", b"\x01L", b"\x01LS", b"\x01LR\x00"):
+        for body in (b"", b"\x00", b"\x01\x00", b"\x01L", b"\x01LS", b"\x01LR\x00"):
             self.assertEqual(self.raw(Op.TX_POLICY, body), Reply.INVALID)
         self.assertEqual(self.raw(Op.TX_POLICY, b"\x01LR", radio=1), Reply.INVALID)
         self.assertFalse(self.radio.tx_policy().armed)
@@ -166,7 +179,7 @@ class FirmwarePolicyTest(unittest.TestCase):
         self.assertEqual(caught.exception.code, "airtime_deferred")
         self.assertGreater(caught.exception.details["retry_ms"], 1000)
         self.assertEqual(self.raw(Op.TX,b""), Reply.INVALID)
-        self.assertEqual(self.raw(Op.TX,bytes(33)), Reply.INVALID)
+        self.assertEqual(self.raw(Op.TX,bytes(33)), Reply.WAIT)
 
     def test_defer_remains_nonzero_when_quarantine_expires_during_reply(self):
         self.radio.tx_policy(arm=True)
@@ -191,7 +204,7 @@ class FirmwarePolicyTest(unittest.TestCase):
         mark = self.radio.transmit(b"2"*32)
         self.assertEqual(self.session.wait_completion(0,mark).outcome,Outcome.FAULT)
         used = self.radio.tx_policy().used_ms
-        self.assertEqual(used,490)
+        self.assertEqual(used,740)
         self.radio.cancel(rx)
         self.session.wait_completion(0,rx)
         active = self.radio.acquire(UK_TX_PHY, ACQUIRE)

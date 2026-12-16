@@ -7,6 +7,11 @@
 #include "radio_rx.h"
 #ifdef CONTROLLER_UK_TX
 #include "tx_policy.h"
+#define EXPECTED_TIMEOUT 450
+#define EXPECTED_CUTOFF 500
+#else
+#define EXPECTED_TIMEOUT 200
+#define EXPECTED_CUTOFF 300
 #endif
 
 bool P1_1, P1_5, P3_2, P3_3, P3_4;
@@ -17,7 +22,7 @@ static uint32_t now, start;
 static uint8_t transactions;
 static bool ready, frequency_set, modulation_set, power_set, packet_set, buffer_set;
 static unsigned launches;
-static uint8_t previous;
+static uint8_t previous, payload_length;
 
 uint32_t millis(void)
 {
@@ -37,11 +42,11 @@ void delay(uint32_t ms)
         P1_1 = false;
     if (scenario == COMPLETE && now - start == 72)
         P3_2 = true;
-    if (scenario == HARDWARE_TIMEOUT && now - start == 200)
+    if (scenario == HARDWARE_TIMEOUT && now - start == EXPECTED_TIMEOUT)
         P3_2 = true;
 }
 
-bool board_radio_transfer(const uint8_t *cmd, uint8_t length, uint8_t *reply, uint8_t reply_len)
+bool board_radio_transfer(const uint8_t *cmd, board_command_size_t length, uint8_t *reply, uint8_t reply_len)
 {
     ++transactions;
     assert(P3_3 == (cmd[0] == 0x83));
@@ -64,18 +69,18 @@ bool board_radio_transfer(const uint8_t *cmd, uint8_t length, uint8_t *reply, ui
         power_set = true;
         break;
     case 0x8c:
-        assert(length == 7 && !memcmp(cmd + 1, (uint8_t[]){0, 8, 0, 32, 1, 0}, 6));
+        assert(length == 7 && !memcmp(cmd + 1, (uint8_t[]){0, 8, 0, payload_length, 1, 0}, 6));
         packet_set = true;
         break;
     case 0x0e:
-        assert(length == 34 && cmd[1] == 0);
-        for (uint8_t i = 0; i < RADIO_TX_MAX_PAYLOAD; ++i)
+        assert(length == 2U + payload_length && cmd[1] == 0);
+        for (unsigned i = 0; i < payload_length; ++i)
             assert(cmd[2 + i] == i + 1);
         buffer_set = true;
         break;
     case 0x83:
         assert(frequency_set && modulation_set && power_set && packet_set && buffer_set);
-        assert(length == 4 && !memcmp(cmd + 1, (uint8_t[]){0, 0x32, 0}, 3));
+        assert(length == 4 && !cmd[1] && (unsigned)cmd[2]*256 + cmd[3] == 64*EXPECTED_TIMEOUT);
         start = now;
         launches++;
         if (scenario == TRANSFER_FAILED) {
@@ -126,6 +131,7 @@ int main(void)
     for (uint8_t i = 0; i < RADIO_TX_MAX_PAYLOAD; ++i)
         frame[2 + i] = i + 1;
 
+    payload_length = 32;
     reset_fixture(COMPLETE);
     assert(radio_transmit(frame, 32) && launches == 1 && now - start == 72);
     assert(transactions == 25);
@@ -137,39 +143,43 @@ int main(void)
     assert(!radio_transmit(frame, 32) && launches == 1);
 #endif
 
+    payload_length = RADIO_TX_MAX_PAYLOAD;
     reset_fixture(NO_IRQ);
-    assert(!radio_transmit(frame, 32) && launches == 1 && now - start == 300);
+    assert(!radio_transmit(frame, payload_length) && launches == 1 && now - start == EXPECTED_CUTOFF);
     assert(!P3_3 && !P1_5);
 #ifdef CONTROLLER_UK_TX
-    tx_policy_finish(now, 32, false);
+    tx_policy_finish(now, payload_length, false);
     assert(tx_policy_used() == TX_RESERVE_UNITS);
 #endif
 
     reset_fixture(HARDWARE_TIMEOUT);
-    assert(!radio_transmit(frame, 32) && launches == 1 && now - start == 200);
+    assert(!radio_transmit(frame, payload_length) && launches == 1 && now - start == EXPECTED_TIMEOUT);
     assert(!P3_3 && !P1_5);
 
     reset_fixture(DISABLED);
-    assert(!radio_transmit(frame, 32) && launches == 1 && now - start == 7);
+    assert(!radio_transmit(frame, payload_length) && launches == 1 && now - start == 7);
     assert(!P3_3 && !P1_5);
 
     reset_fixture(REJECT_PA);
-    assert(!radio_transmit(frame, 32) && launches == 0 && !P3_3 && !P1_5);
+    assert(!radio_transmit(frame, payload_length) && launches == 0 && !P3_3 && !P1_5);
 
     reset_fixture(TRANSFER_FAILED);
-    assert(!radio_transmit(frame, 32) && launches == 1 && !P3_3 && !P1_5);
+    assert(!radio_transmit(frame, payload_length) && launches == 1 && !P3_3 && !P1_5);
 #ifdef CONTROLLER_UK_TX
     assert(tx_rf_ms == 100);
-    tx_policy_finish(now, 32, false);
+    tx_policy_finish(now, payload_length, false);
     assert(tx_policy_used() == TX_RESERVE_UNITS);
 #endif
 
     reset_fixture(COMPLETE);
-    assert(!radio_transmit(frame, 0) && !radio_transmit(frame, 33) && launches == 0);
+    assert(!radio_transmit(frame, 0) && launches == 0);
+#ifndef CONTROLLER_UK_TX
+    assert(!radio_transmit(frame, 33) && launches == 0);
+#endif
     ready = false;
-    assert(!radio_transmit(frame, 32) && launches == 0);
+    assert(!radio_transmit(frame, payload_length) && launches == 0);
     ready = true;
     P1_1 = false;
-    assert(!radio_transmit(frame, 32) && launches == 0);
+    assert(!radio_transmit(frame, payload_length) && launches == 0);
     puts("TX command bytes, length limits, denied and failed starts, TxDone, IRQ timeout, host cutoff, and W_DISABLE passed with simulated SPI/GPIO");
 }

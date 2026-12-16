@@ -12,7 +12,13 @@
 #define TX_MIN_OFF_MS 8U
 #define TX_UNIT_MS 10
 #define TX_LIMIT_UNITS 36000U
-#define TX_RESERVE_UNITS 40U
+#define TX_RESERVE_UNITS 65U
+#define TX_HOST_TIMEOUT_MS 500U
+#define TX_FAULT_MS (TX_HOST_TIMEOUT_MS + 10U)
+/* 8 measured ms per 10 ms charged, including quantisation allowance. */
+#if ((TX_FAULT_MS - 1UL + 11UL) / 8UL) > TX_RESERVE_UNITS || TX_RESERVE_UNITS > 255
+#error UK reservation does not bound the measured-time envelope
+#endif
 #define TX_FLAG_ARMED 1
 #define TX_FLAG_QUARANTINE 2
 #define TX_FLAG_TIMING_FAULT 4

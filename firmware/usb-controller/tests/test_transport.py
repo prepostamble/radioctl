@@ -80,7 +80,7 @@ class RefinementTest(unittest.TestCase):
                 # Keep the parser active without committing a request.
                 self.link.exchange(":fragment:@" + rng.randbytes(4).hex())
             elif operation % 3 == 1:
-                values = bytes((Kind.REQUEST, 100, Op.TX, 0)) + rng.randbytes(60)
+                values = bytes((Kind.REQUEST, 100, Op.TX, 0)) + rng.randbytes(256)
                 self.link.exchange("@" + values.hex())
             else:
                 self.assertEqual(self.radio.status().state, State.RX)

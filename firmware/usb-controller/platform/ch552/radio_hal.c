@@ -64,7 +64,7 @@ static uint8_t spi_transfer(uint8_t value)
 }
 
 void board_radio_exchange(const uint8_t * BOARD_SPI_PARAM command,
-                          BOARD_SPI_PARAM uint8_t command_length,
+                          BOARD_SPI_PARAM board_command_size_t command_length,
                           uint8_t * BOARD_SPI_PARAM reply, BOARD_SPI_PARAM uint8_t reply_length)
 {
     RADIO_NSS = 0;
@@ -77,7 +77,7 @@ void board_radio_exchange(const uint8_t * BOARD_SPI_PARAM command,
     delayMicroseconds(2);
 }
 
-bool board_radio_transfer(const uint8_t *command, uint8_t command_length,
+bool board_radio_transfer(const uint8_t *command, board_command_size_t command_length,
                           uint8_t *reply, uint8_t reply_length)
 {
     if (!wait_radio_ready())

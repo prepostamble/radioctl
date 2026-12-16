@@ -234,7 +234,11 @@ static void fw_command(void)
         uint32_t retry;
         if (in_length == 7 && request[4] == 1 && request[5] == 'L' && request[6] == 'R')
             policy_arm();
-        else if (in_length != 5 || !request[4] || request[4] > CTL_MAX_TX) {
+        else if (in_length != 5 || !request[4]
+#if CTL_MAX_TX < 255
+                 || request[4] > CTL_MAX_TX
+#endif
+                 ) {
             reply(CTL_REPLY_INVALID);
             return;
         }

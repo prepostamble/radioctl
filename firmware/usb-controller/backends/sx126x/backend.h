@@ -29,7 +29,7 @@ static const __code uint32_t bandwidth_hz[] = {62500UL, 125000UL, 250000UL, 5000
 static const __code uint16_t bandwidth_half_khz[] = {125, 250, 500, 1000};
 static uint32_t read32(__data uint8_t offset)
 {
-    const __idata uint8_t *p = request + offset;
+    const FW_INPUT uint8_t *p = request + offset;
 
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
            ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
@@ -54,7 +54,7 @@ static bool backend_configure(bool acquire)
     const uint8_t sf = request[13], cr = request[17];
     const uint16_t preamble = read16(25);
     uint8_t bw = 0;
-    __xdata struct scan_profile * __data target;
+    __xdata struct scan_profile * FW_LOCAL target;
 
     if (request[4] != 1 || freq < CTL_RX_MIN_HZ || freq > CTL_RX_MAX_HZ ||
         sf < RADIO_SF_MIN || sf > RADIO_SF_MAX || cr < RADIO_CR_MIN || cr > RADIO_CR_MAX ||

@@ -58,18 +58,25 @@ enum radio_opcode {
 
 #define LOW_BYTE(value) ((uint8_t)(value))
 #define HIGH_BYTE(value) ((uint8_t)((value) >> 8))
-#define TX_RADIO_TIMEOUT_MS 200UL
-#define TX_RADIO_TIMEOUT_TICKS (TX_RADIO_TIMEOUT_MS * 64UL)
-#define TX_HOST_TIMEOUT_MS 300UL
 #define TX_IRQS (SX126X_IRQ_TX_DONE | SX126X_IRQ_TIMEOUT)
-
+#ifdef CONTROLLER_UK_TX
+/* 255 bytes at the fixed PHY take 399.616 ms before ramp margin. */
+#define TX_RADIO_TIMEOUT_MS 450UL
+#else
+#define TX_RADIO_TIMEOUT_MS 200UL
+#define TX_HOST_TIMEOUT_MS 300UL
 /* Count whole bursts that could overlap either end of a rolling hour. */
 #if ((3600000UL + TX_HOST_TIMEOUT_MS) / RADIO_TX_QUIET_MS + 1) * TX_HOST_TIMEOUT_MS > 36000UL
 #error TX timing exceeds the UK 1 percent duty cycle budget
 #endif
+#endif
+#define TX_RADIO_TIMEOUT_TICKS (TX_RADIO_TIMEOUT_MS * 64UL)
+#if TX_RADIO_TIMEOUT_MS >= TX_HOST_TIMEOUT_MS
+#error Radio timeout must precede host cutoff
+#endif
 
 #ifdef CONTROLLER_SCAN
-static bool radio_write_standby_command(const uint8_t *command, uint8_t length)
+static bool radio_write_standby_command(const uint8_t *command, board_command_size_t length)
 {
     static const __code uint8_t get_status[] = {GET_STATUS};
     __pdata uint8_t status;
@@ -92,7 +99,7 @@ static bool tx_packet_params(uint8_t payload_length)
 }
 
 #else
-bool radio_write_standby_command(const uint8_t *command, uint8_t length);
+bool radio_write_standby_command(const uint8_t *command, board_command_size_t length);
 bool radio_write_lora_packet_params(uint16_t preamble_symbols, uint8_t payload_length);
 #define tx_packet_params(length) radio_write_lora_packet_params(RADIO_DEFAULT_PREAMBLE_SYMBOLS, (length))
 #endif
@@ -146,7 +153,11 @@ bool radio_transmit(const uint8_t *payload, uint8_t length)
         return false;
 #endif
     if (!RADIO_ENABLED || !RADIO_NRESET ||
-        length == 0 || length > RADIO_TX_MAX_PAYLOAD || !radio_tx_release())
+        length == 0 ||
+#if RADIO_TX_MAX_PAYLOAD < 255
+        length > RADIO_TX_MAX_PAYLOAD ||
+#endif
+        !radio_tx_release())
         return false;
 
     RADIO_RXEN = 0;

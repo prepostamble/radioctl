@@ -11,8 +11,8 @@
 
 bool P1_1 = true, P3_2;
 volatile bool UpPoint2BusyFlag;
-static char host_line[256];
-static uint8_t host_at, host_length;
+static char host_line[640];
+static size_t host_at, host_length;
 static uint8_t per_flush;
 static bool lost;
 static uint32_t first_tx_us, last_rx_us;
@@ -37,7 +37,11 @@ bool radioctl_usb_session_lost(void)
     return previous;
 }
 
-uint8_t USBSerial_available(void) { return host_length - host_at; }
+uint8_t USBSerial_available(void)
+{
+    size_t count = host_length - host_at;
+    return count > 64 ? 64 : (uint8_t)count;
+}
 char USBSerial_read(void)
 {
     char value = host_line[host_at++];
@@ -78,11 +82,17 @@ uint32_t millis(void)
     return time_us / 1000;
 #endif
 }
+#ifdef TEST_TX_PINS
+#include "sim_tx_pins.h"
+#else
 void board_init_radio_pins(void) {}
 #ifdef CONTROLLER_TX
 bool radio_transmit(uint8_t *bytes, uint8_t length)
 {
-    assert(length && length <= RADIO_TX_MAX_PAYLOAD);
+    assert(length);
+#if RADIO_TX_MAX_PAYLOAD < 255
+    assert(length <= RADIO_TX_MAX_PAYLOAD);
+#endif
     assert(radio_tx_release());
     bytes[0] = 0x0e;
     bytes[1] = 0;
@@ -97,6 +107,8 @@ bool radio_transmit(uint8_t *bytes, uint8_t length)
 #endif
     return true;
 }
+#endif
+
 #endif
 
 static void advance(unsigned ticks)
@@ -163,7 +175,20 @@ int main(void)
         else if (!strcmp(host_line, ":tx-fail\n"))
             tx_fail = true;
 #endif
-        else if (!strncmp(host_line, ":fragment:", 10)) {
+#ifdef TEST_TX_PINS
+        else if (!strcmp(host_line, ":write-buffer\n")) {
+            printf(":%u ", launches);
+            for (unsigned i = 0; i < captured_length; ++i)
+                printf("%02x", captured[i]);
+            puts("");
+            fflush(stdout);
+            continue;
+        }
+#endif
+        else if (!strcmp(host_line, ":eol\n")) {
+            host_line[0] = '\n';
+            host_length = 1;
+        } else if (!strncmp(host_line, ":fragment:", 10)) {
             size_t size = strlen(host_line) - 11;
             memmove(host_line, host_line + 10, size);
             host_length = size;

@@ -202,6 +202,8 @@ class Controller(Driver):
         self.open("legacy-868/controller-sim")
         self.radio.configure(TX_PHY)
         token = self.radio.receive()
+        self.assertEqual(self.radio.capabilities.max_tx, 32)
+        self.request(Op.TX, bytes(33), Reply.INVALID)
         self.request(Op.TX, b"x", Reply.WAIT)
         self.link.exchange(":long")
         self.request(Op.TX, b"x", Reply.BUSY, token)

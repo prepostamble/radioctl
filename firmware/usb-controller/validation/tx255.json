@@ -1,0 +1,165 @@
+{
+  "baseline": "56d89fe",
+  "legacy_descriptor_sha256": "6b6f4095f80e7fffb186564452d85928e6aad93fb179ba0de9092d3c8177b752",
+  "legacy_descriptor_length": 295,
+  "images": {
+    "usb-controller-2.5-uk-869-255.hex": {
+      "image_sha256": "8e16fa1665f242446e5cc8f5bccad2ec68425df7b7c1c8fee7ed3490c60a347b",
+      "legacy_descriptor_offset": 13664,
+      "set_tx_offset": 13541
+    },
+    "usb-controller-2.5-uk-869-persistent.hex": {
+      "image_sha256": "e80e6c682bb34389a3b9a285a883d4ec184ff059a32e805a56264edce8eef6dd",
+      "legacy_descriptor_offset": 13768,
+      "set_tx_offset": 13645
+    },
+    "usb-controller-2.6-uk-869.hex": {
+      "image_sha256": "bca9ed6175fccacc9af8f329063fea5eade46ab5117703458c52943c995e41f7",
+      "legacy_descriptor_offset": 13700,
+      "set_tx_offset": 13577
+    }
+  },
+  "variants": {
+    "uk-869": {
+      "resources": {
+        "schema": 1,
+        "image_sha256": "bca9ed6175fccacc9af8f329063fea5eade46ab5117703458c52943c995e41f7",
+        "flash": {
+          "used": 14216,
+          "limit": 14336,
+          "free": 120
+        },
+        "iram": {
+          "static_and_reserved": 128,
+          "capacity": 256,
+          "stack_start": 129,
+          "stack_available": 127,
+          "stack_high_water": null
+        },
+        "xram": {
+          "paged": 94,
+          "external": 734,
+          "usb_buffer_bytes": 144,
+          "usb_reserved": 148,
+          "used": 976,
+          "capacity": 1024,
+          "free": 48,
+          "usb_endpoints": {
+            "Ep0Buffer": {
+              "address": 0,
+              "bytes": 8
+            },
+            "Ep1Buffer": {
+              "address": 10,
+              "bytes": 8
+            },
+            "Ep2Buffer": {
+              "address": 20,
+              "bytes": 128
+            }
+          }
+        }
+      },
+      "delta": {
+        "stack_available": 37,
+        "static_and_reserved": -38,
+        "flash": 280,
+        "xram": 262
+      }
+    },
+    "legacy-868": {
+      "resources": {
+        "schema": 1,
+        "image_sha256": "98b979122e19e807bb884870159722140b956b2c72cbcb95dec8b4eac5288d89",
+        "flash": {
+          "used": 12577,
+          "limit": 14336,
+          "free": 1759
+        },
+        "iram": {
+          "static_and_reserved": 151,
+          "capacity": 256,
+          "stack_start": 154,
+          "stack_available": 102,
+          "stack_high_water": null
+        },
+        "xram": {
+          "paged": 85,
+          "external": 425,
+          "usb_buffer_bytes": 144,
+          "usb_reserved": 148,
+          "used": 658,
+          "capacity": 1024,
+          "free": 366,
+          "usb_endpoints": {
+            "Ep0Buffer": {
+              "address": 0,
+              "bytes": 8
+            },
+            "Ep1Buffer": {
+              "address": 10,
+              "bytes": 8
+            },
+            "Ep2Buffer": {
+              "address": 20,
+              "bytes": 128
+            }
+          }
+        }
+      },
+      "delta": {
+        "stack_available": 0,
+        "static_and_reserved": 0,
+        "flash": 0,
+        "xram": 0
+      }
+    },
+    "rx-433": {
+      "resources": {
+        "schema": 1,
+        "image_sha256": "3170322a8e2991b0e02026e553d5e369321812611c34c6fd138a0df44133697e",
+        "flash": {
+          "used": 11384,
+          "limit": 14336,
+          "free": 2952
+        },
+        "iram": {
+          "static_and_reserved": 150,
+          "capacity": 256,
+          "stack_start": 150,
+          "stack_available": 106,
+          "stack_high_water": null
+        },
+        "xram": {
+          "paged": 80,
+          "external": 400,
+          "usb_buffer_bytes": 144,
+          "usb_reserved": 148,
+          "used": 628,
+          "capacity": 1024,
+          "free": 396,
+          "usb_endpoints": {
+            "Ep0Buffer": {
+              "address": 0,
+              "bytes": 8
+            },
+            "Ep1Buffer": {
+              "address": 10,
+              "bytes": 8
+            },
+            "Ep2Buffer": {
+              "address": 20,
+              "bytes": 128
+            }
+          }
+        }
+      },
+      "delta": {
+        "stack_available": 0,
+        "static_and_reserved": 0,
+        "flash": 0,
+        "xram": 0
+      }
+    }
+  }
+}

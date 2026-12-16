@@ -37,7 +37,7 @@ stage:
 
 test: minimal native
 	$(MAKE) simulator VARIANT=rx-433
-	$(MAKE) simulator VARIANT=legacy-868
+	$(MAKE) test-tx VARIANT=legacy-868
 	$(MAKE) test-policy VARIANT=uk-869 FRAMEWORK_BUILD="$(CURDIR)/build"
 
 HOST_FLAGS = -std=c99 -Wall -Wextra -Werror $(CFLAGS) $(MODE_FLAGS) -D__code= -D__xdata= -D__pdata= \
@@ -47,9 +47,15 @@ simulator: stage
 	$(CC) $(HOST_FLAGS) '-DRADIOCTL_SIM_SKETCH="$(SKETCH)/usb_controller.ino"' \
 		tests/test_radioctl_firmware.c "$(SKETCH)/scanner.c" "$(SKETCH)/tx_policy.c" -o "$(OUT)/controller-sim"
 
-test-policy: simulator
+.PHONY: test-tx
+test-tx: simulator
 	$(CC) $(HOST_FLAGS) tests/test_radio_tx.c "$(SKETCH)/radio_tx.c" "$(SKETCH)/tx_policy.c" -o "$(OUT)/test-tx"
 	"$(OUT)/test-tx"
+
+test-policy: test-tx
+	$(CC) $(HOST_FLAGS) -DTEST_TX_PINS '-DRADIOCTL_SIM_SKETCH="$(SKETCH)/usb_controller.ino"' \
+		tests/test_radioctl_firmware.c "$(SKETCH)/scanner.c" "$(SKETCH)/radio_tx.c" \
+		"$(SKETCH)/radio_hal.c" "$(SKETCH)/tx_policy.c" -o "$(OUT)/controller-spi"
 	$(CC) $(HOST_FLAGS) -shared -fPIC "$(SKETCH)/tx_policy.c" -o "$(OUT)/tx_policy.so"
 	FRAMEWORK_BUILD="$(FRAMEWORK_BUILD)" RADIOCTL_UK_DEVICE="$(OUT)/controller-sim" CONTROLLER_TX_LEDGER="$(OUT)/tx_policy.so" \
 		PYTHONPATH="$(ROOT)" $(PYTHON) -B -m unittest discover -s tests

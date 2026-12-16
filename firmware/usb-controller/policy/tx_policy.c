@@ -70,18 +70,21 @@ uint16_t tx_policy_used(void)
 
 uint8_t tx_policy_estimate(uint8_t length)
 {
-    /* Explicit LoRa SF7/BW125/CR4/5, CRC on, DE=0, preamble=8.
-     * Quarter-symbols = 81 + 20*ceil((8*PL+16)/28).
-     * A quarter-symbol is 32/125 ms. Add 4 ms RF margin and round up. */
-#define CHARGE(n) (((81U + 20U * ((8U * (n) + 43U) / 28U)) * 32U + 1749U) / 1250U)
-    static const __code uint8_t charge[] = {
-        0, CHARGE(1), CHARGE(2), CHARGE(3), CHARGE(4), CHARGE(5), CHARGE(6), CHARGE(7),
-        CHARGE(8), CHARGE(9), CHARGE(10), CHARGE(11), CHARGE(12), CHARGE(13), CHARGE(14), CHARGE(15),
-        CHARGE(16), CHARGE(17), CHARGE(18), CHARGE(19), CHARGE(20), CHARGE(21), CHARGE(22), CHARGE(23),
-        CHARGE(24), CHARGE(25), CHARGE(26), CHARGE(27), CHARGE(28), CHARGE(29), CHARGE(30), CHARGE(31), CHARGE(32),
+    /* Last payload length for each consecutive 10 ms charge starting at 3.
+     * SF7/BW125, CR4/5, explicit header, CRC, DE=0, preamble=8.
+     * ceil(((81 + 20*ceil((8*PL+16)/28))*256 us + 4000 us) / 10000 us).
+     * The exhaustive host test checks every entry independently. */
+    static const __code uint8_t last[] = {
+        1, 5, 12, 19, 26, 33, 40, 47, 54, 61, 68, 75, 82,
+        89, 96, 103, 110, 117, 124, 131, 138, 145, 148, 155, 162, 169,
+        176, 183, 190, 197, 204, 211, 218, 225, 232, 239, 246, 253, 255,
     };
-#undef CHARGE
-    return charge[length];
+    uint8_t i = 0;
+    if (!length)
+        return 0;
+    while (length > last[i])
+        ++i;
+    return i + 3;
 }
 
 uint32_t tx_policy_admit(uint32_t now)
@@ -109,7 +112,7 @@ void tx_policy_finish(uint32_t now, uint8_t length, bool sent)
     if (!pending)
         return;
 
-    if (tx_rf_ms >= 310U) {
+    if (tx_rf_ms >= TX_FAULT_MS) {
         /* Timing outside the validated envelope. Charge the reservation and
          * require a new boot quarantine before TX can be authorised again. */
         flags |= TX_FLAG_TIMING_FAULT;

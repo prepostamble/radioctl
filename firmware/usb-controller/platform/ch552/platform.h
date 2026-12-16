@@ -3,7 +3,15 @@
 #include "board.h"
 
 #define FW_ROM __code
+#ifdef CONTROLLER_UK_TX
+/* Independent of the RX buffer even during a partial CDC request. */
+#define FW_INPUT __xdata
+/* Leave room for the linker's four-byte direct-RAM overlay. */
+#define FW_LOCAL __idata
+#else
 #define FW_INPUT __idata
+#define FW_LOCAL __data
+#endif
 #define FW_OUTPUT __xdata
 #define FW_FAST __data
 #define FW_PARAM __pdata

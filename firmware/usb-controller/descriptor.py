@@ -12,7 +12,8 @@ CONTROLLER_433_RX = (430000000, 440000000)
 CONTROLLER_433_IMAGE = (0x6b, 0x6f)
 TX_PHY = Configuration(LORA, {1: 868100000, 2: 125000, 3: 7, 4: 5, 5: 18, 6: 8})
 UK_TX_PHY = Configuration(LORA, {**TX_PHY.fields, 1: 869525000})
-UK_TX_POLICY = AirtimePolicy("uk-869-10pct", 869400000, 869650000, 100, 3600000, 3961012, 10, 40)
+UK_TX_MAX = 255
+UK_TX_POLICY = AirtimePolicy("uk-869-10pct", 869400000, 869650000, 100, 3600000, 3961012, 10, 65)
 CONTROLLER_433_DEFAULT = Configuration(LORA, {**TX_PHY.fields, 1: 433920000})
 PHY = (Field(1, (850000000, 930000000), True), Field(2, (62500, 125000, 250000, 500000)),
        Field(3, (7, 12), True), Field(4, (5, 8), True), Field(5, (0, 255), True),
@@ -39,9 +40,9 @@ def descriptor(variant="uk-869", *, modern=False):
                                max_request=42, physical_families={LORA: (Field(1, CONTROLLER_433_PHYSICAL, True),)})
     if variant == "uk-869":
         operations[Op.TX_POLICY] = ()
-        return make_descriptor("Controller", 255, 32, {LORA: PHY}, operations, CONTROLLER_METADATA,
+        return make_descriptor("Controller", 255, UK_TX_MAX, {LORA: PHY}, operations, CONTROLLER_METADATA,
                                sum(Observation), UK_TX_PHY, (0, 0), tx_requires_rx=True,
-                               defaults=(UK_TX_PHY,), max_request=42, upgrade_minor=None if modern else 2,
+                               defaults=(UK_TX_PHY,), max_request=UK_TX_MAX, upgrade_minor=None if modern else 2,
                                minor=2 if modern else 1, confirmation=7 if modern else None,
                                tx_airtime=UK_TX_POLICY)
     if variant != "legacy-868":

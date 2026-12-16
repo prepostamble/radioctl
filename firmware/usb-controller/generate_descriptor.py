@@ -34,7 +34,8 @@ def main():
     definitions.extend([f"#define CTL_RX_MIN_HZ {frequency[0]}UL",
                         f"#define CTL_RX_MAX_HZ {frequency[1]}UL"])
     modern = descriptor(args.variant, modern=True) if args.variant == "uk-869" else None
-    emit(args.output, descriptor(args.variant), identity, (2, 4), extra=definitions, upgrade=modern)
+    version = (2, 6) if modern else (2, 4)
+    emit(args.output, descriptor(args.variant), identity, version, extra=definitions, upgrade=modern)
 
 
 if __name__ == "__main__":

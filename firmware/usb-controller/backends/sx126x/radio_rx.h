@@ -14,7 +14,11 @@ struct radio_profile {
     uint8_t sync_word;
 };
 
+#ifdef CONTROLLER_UK_TX
+#define RADIO_TX_MAX_PAYLOAD 255
+#else
 #define RADIO_TX_MAX_PAYLOAD 32
+#endif
 #define RADIO_RX_MAX_PAYLOAD 255
 #define RADIO_FREQ_MIN_HZ 850000000UL
 #define RADIO_FREQ_MAX_HZ 930000000UL

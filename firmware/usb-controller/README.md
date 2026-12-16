@@ -8,7 +8,8 @@ No firmware build is required to install the Python host.
 - [Implement a backend, platform or transport](PORTING.md)
 - [Minimal frame-oriented receiver](examples/minimal/main.c)
 - [Native virtual targets](examples/native/backend.h)
-- [Validation and resource comparison](validation/README.md)
+- [255-byte TX validation and resource comparison](validation/tx255.md)
+- [Original framework validation](validation/README.md)
 
 Run the host-side tests from this directory with Python 3.10+, Make and a C99 compiler.
 
@@ -22,15 +23,19 @@ make test CFLAGS='-fsanitize=undefined -fno-sanitize-recover=all'
 
 | Variant | Radio operation |
 | --- | --- |
-| `uk-869` | Fixed TX PHY at 869.525 MHz with a rolling airtime budget. Requires explicit arming and startup quarantine. |
-| `legacy-868` | Fixed TX PHY at 868.100 MHz with a 40-second startup and inter-attempt guard. |
+| `uk-869` | 1–255 byte TX at 869.525 MHz with a rolling airtime budget. Requires explicit arming and startup quarantine. |
+| `legacy-868` | 1–32 byte TX at 868.100 MHz with a 40-second startup and inter-attempt guard. |
 | `rx-433` | Receive-only configuration covering 430–440 MHz. |
 
-The two TX variants request 0 dBm and limit the payload to 32 bytes.
+The two TX variants request 0 dBm and require matching continuous RX.
+The UK 2.6 image supports the full 255-byte payload in both ABI views.
+The existing one-byte policy query accepts lengths 1 through 255.
 The UK policy accounts for up to 360 seconds of charged airtime per rolling
-hour. It retains the full 400 ms reservation for uncertain attempts and
+hour. It retains the full 650 ms reservation for uncertain attempts and
 starts a 3,961.012 device-second quarantine after controller reset.
-USB reconnects preserve the ledger. Conducted power, occupied bandwidth,
+USB reconnects preserve the ledger. A hardware reboot starts the full
+quarantine again. This image does not implement the experimental
+nonvolatile journal. Conducted power, occupied bandwidth,
 emissions, clock tolerance and antenna performance require measurement
 before enabling RF operation.
 

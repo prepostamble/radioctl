@@ -32,11 +32,17 @@ bool board_reset_radio(bool *busy_seen);
 #else
 #define BOARD_SPI_PARAM
 #endif
+/* WriteBuffer includes opcode and offset before up to 255 payload bytes. */
+#ifdef CONTROLLER_UK_TX
+typedef uint16_t board_command_size_t;
+#else
+typedef uint8_t board_command_size_t;
+#endif
 /* Caller gates on BUSY both before and after this raw SPI exchange. */
 void board_radio_exchange(const uint8_t * BOARD_SPI_PARAM command,
-                          BOARD_SPI_PARAM uint8_t command_length,
+                          BOARD_SPI_PARAM board_command_size_t command_length,
                           uint8_t * BOARD_SPI_PARAM reply, BOARD_SPI_PARAM uint8_t reply_length);
-bool board_radio_transfer(const uint8_t *command, uint8_t command_length,
+bool board_radio_transfer(const uint8_t *command, board_command_size_t command_length,
                           uint8_t *reply, uint8_t reply_length);
 #ifndef CONTROLLER_TX
 bool board_radio_trace(uint8_t *frame, uint8_t length);

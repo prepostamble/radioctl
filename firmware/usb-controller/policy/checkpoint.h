@@ -8,17 +8,20 @@
  * reject rollback. Never synthesize an empty record after a failed read.
  * Charge the entire reserve durably BEFORE permitting the hardware start.
  * Expire all debt together one window after the latest possible RF end. */
-struct checkpoint {
-    uint64_t written_ms;
-    uint64_t expires_ms;
-    uint32_t debt;
-};
+#include "record.h"
+
+#ifndef LEDGER_CONCURRENCY
+#define LEDGER_CONCURRENCY 1
+#endif
+#if LEDGER_CONCURRENCY < 1 || LEDGER_CONCURRENCY > 255
+#error Invalid number of outstanding airtime reservations
+#endif
 
 struct checkpoint_gate {
     struct checkpoint record;
     uint64_t last_ms;
     bool valid;
-    bool pending;
+    uint8_t pending;
 };
 
 static bool checkpoint_open(struct checkpoint_gate *gate)
@@ -33,7 +36,7 @@ static bool checkpoint_open(struct checkpoint_gate *gate)
         return false;
     gate->record = record;
     gate->last_ms = now;
-    gate->pending = false;
+    gate->pending = 0;
     gate->valid = true;
     return true;
 }
@@ -53,7 +56,7 @@ static bool checkpoint_healthy(struct checkpoint_gate *gate)
 
 static bool checkpoint_reserve(struct checkpoint_gate *gate, uint32_t units)
 {
-    if (gate->pending || !units || units > LEDGER_LIMIT || !checkpoint_healthy(gate))
+    if (gate->pending >= LEDGER_CONCURRENCY || !units || units > LEDGER_LIMIT || !checkpoint_healthy(gate))
         return false;
     uint64_t now = gate->last_ms;
     if (now > UINT64_MAX - LEDGER_RETENTION_MS) {
@@ -69,11 +72,15 @@ static bool checkpoint_reserve(struct checkpoint_gate *gate, uint32_t units)
         return false;
     }
     gate->record = next;
-    gate->pending = true;
+    ++gate->pending;
     return true;
 }
 
 static void checkpoint_finish(struct checkpoint_gate *gate)
 {
-    gate->pending = false; /* No refund, including on reset, fault or disconnect. */
+    /* No refund, including on reset, fault or disconnect. */
+    if (gate->pending)
+        --gate->pending;
+    else
+        gate->valid = false;
 }

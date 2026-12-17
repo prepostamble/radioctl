@@ -541,6 +541,17 @@ static void configure(void)
     }
 }
 
+/* Cold start only. Operational resets take the recovery path, retaining
+ * committed profiles. The board starts with reset asserted and RF off. */
+void scan_init(void)
+{
+    scan_enabled = scan_io_enabled();
+    if (scan_enabled) {
+        now = scan_io_now();
+        reset();
+    }
+}
+
 void scan_tick(void)
 {
     uint8_t count;
@@ -832,7 +843,7 @@ void scan_request_rssi(void)
     scan_rssi_valid = false;
 }
 
-#ifdef CONTROLLER_TX
+#if CTL_HAS_TX
 bool radio_tx_profile_ready(void)
 {
     static const FW_ROM struct radio_profile tx_phy = {

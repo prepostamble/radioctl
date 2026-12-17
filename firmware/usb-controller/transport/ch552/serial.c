@@ -72,7 +72,7 @@ void setControlLineStateHandler(void)
 #endif
     line_open = state != 0;
     if (!(state & 1) && coding[0] == 0xb0 && coding[1] == 4 && !coding[2] && !coding[3]) {
-        RADIO_TXEN = RADIO_RXEN = RADIO_NRESET = 0;
+        board_quiesce();
         USB_CTRL = 0;
         EA = 0;
         TMOD = 0;

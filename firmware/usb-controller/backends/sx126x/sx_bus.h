@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 #include "platform.h"
+#include "radioctl_abi.h"
+#if CTL_HAS_TX
 bool sx_transfer(const uint8_t *command, platform_spi_size_t command_length,
                  uint8_t *reply, uint8_t reply_length);
+#endif
 
 /* Boards may supply independent bus bindings, e.g. for external capture. */
 #ifndef SX_EXTERNAL_IO

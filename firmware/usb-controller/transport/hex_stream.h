@@ -10,11 +10,16 @@ static FW_FAST packet_size_t payload_at;
 #endif
 static FW_BIT receiving, half_byte, ended;
 
+#ifdef IO_ATOMIC_SLICE
 static void emit_byte(uint8_t value)
 {
     io_write(hex[value >> 4]);
     io_write(hex[value & 15]);
 }
+
+#else
+static uint8_t emit_phase;
+#endif
 
 static void poll_command(void)
 {
@@ -50,6 +55,7 @@ static void poll_command(void)
     }
 }
 
+#ifdef IO_ATOMIC_SLICE
 static void emit(void)
 {
     uint8_t remaining = 24;
@@ -81,14 +87,69 @@ static void emit(void)
     }
 }
 
+#else
+/* The cursor advances only on accepted characters. Even CR and LF can stall. */
+enum { MARKER, HIGH_DIGIT, LOW_DIGIT, LINE_FEED };
+static void emit(void)
+{
+    for (uint8_t remaining = 51; remaining; --remaining) {
+        if (emit_phase == MARKER) {
+            if (!io_try_write('@'))
+                return;
+            emit_phase = HIGH_DIGIT;
+        } else if (emit_phase == LINE_FEED) {
+            if (!io_try_write('\n'))
+                return;
+            out_at = emit_phase = 0;
+#if CTL_MAX_RX
+            payload_at = 0;
+#endif
+            fw_sent();
+            return;
+        } else {
+            uint8_t byte;
+            if (out_at < out_length)
+                byte = output[out_at];
+#if CTL_MAX_RX
+            else if (packet_output && payload_at < backend_packet_size)
+                byte = backend_packet_byte(payload_at);
+#endif
+            else {
+                if (!io_try_write('\r'))
+                    return;
+                emit_phase = LINE_FEED;
+                continue;
+            }
+            if (emit_phase == HIGH_DIGIT) {
+                if (!io_try_write(hex[byte >> 4]))
+                    return;
+                emit_phase = LOW_DIGIT;
+            } else {
+                if (!io_try_write(hex[byte & 15]))
+                    return;
+                emit_phase = HIGH_DIGIT;
+                if (out_at < out_length)
+                    ++out_at;
+#if CTL_MAX_RX
+                else
+                    ++payload_at;
+#endif
+            }
+        }
+    }
+}
+#endif
 
 static void stream_poll(void)
 {
     uint8_t bytes = 8;
 
-    backend_tick();
+    fw_tick();
     if (io_lost()) {
         receiving = false;
+#ifndef IO_ATOMIC_SLICE
+        emit_phase = 0;
+#endif
         out_at = 0;
 #if CTL_MAX_RX
         payload_at = 0;

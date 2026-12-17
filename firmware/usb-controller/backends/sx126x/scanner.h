@@ -34,6 +34,7 @@ extern SCAN_FLAG scan_mode;
 extern SCAN_FLAG scan_ready;
 extern SCAN_FLAG scan_enabled;
 
+void scan_init(void);
 void scan_tick(void);
 void scan_request_rssi(void);
 extern SCAN_FLAG scan_rssi_pending;

@@ -5,6 +5,7 @@
 
 #include "sx_bus.h"
 #include "radio_rx.h"
+#include "policy.h"
 #ifdef CONTROLLER_UK_TX
 #include "tx_policy.h"
 #define EXPECTED_TIMEOUT 450
@@ -121,6 +122,11 @@ static void reset_fixture(enum scenario selected)
     tx_policy_init(now - TX_QUARANTINE_MS);
     tx_policy_arm();
     assert(tx_policy_admit(now) == 0);
+#else
+    now -= CTL_TX_QUIET_MS;
+    policy_init();
+    now += CTL_TX_QUIET_MS;
+    assert(policy_admit(32) == CTL_REPLY_OK);
 #endif
 }
 
@@ -140,8 +146,10 @@ int main(void)
     assert(tx_rf_ms == 72);
     tx_policy_finish(now, 32, true);
     assert(tx_policy_used() == 10);
-    assert(!radio_transmit(frame, 32) && launches == 1);
+#else
+    policy_finish(32, true);
 #endif
+    assert(!radio_transmit(frame, 32) && launches == 1);
 
     payload_length = RADIO_TX_MAX_PAYLOAD;
     reset_fixture(NO_IRQ);

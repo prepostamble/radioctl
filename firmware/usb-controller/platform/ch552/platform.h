@@ -3,7 +3,7 @@
 #include "board.h"
 
 #define FW_ROM __code
-#ifdef CONTROLLER_UK_TX
+#ifdef BOARD_LARGE_INPUT
 /* Independent of the RX buffer even during a partial CDC request. */
 #define FW_INPUT __xdata
 /* Leave room for the linker's four-byte direct-RAM overlay. */
@@ -34,9 +34,6 @@ void platform_spi(const uint8_t * FW_PARAM command, FW_PARAM platform_spi_size_t
                   uint8_t * FW_PARAM reply, FW_PARAM uint8_t received);
 bool platform_irq_take(void);
 #define FW_STORAGE __xdata
-#ifdef __SDCC
-#define FW_FAST_MATH "fast_math.h"
-#endif
 #define FW_HELPER
 #ifdef __SDCC
 /* Fixed response sizes are checked when generating the descriptor. */

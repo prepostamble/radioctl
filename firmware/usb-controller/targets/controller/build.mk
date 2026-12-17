@@ -38,7 +38,7 @@ stage:
 	cp $(CONTROLLER_SOURCES) "$(SKETCH)/"
 	PYTHONPATH="$(ROOT)" $(PYTHON) -B generate_descriptor.py --variant "$(VARIANT)" "$(SKETCH)/radioctl_abi.h"
 
-test: minimal native
+test: minimal native portable flat-sx
 	$(MAKE) simulator VARIANT=rx-433
 	$(MAKE) test-tx VARIANT=legacy-868
 	$(MAKE) test-policy VARIANT=uk-869 FRAMEWORK_BUILD="$(CURDIR)/build"
@@ -62,3 +62,15 @@ test-policy: test-tx
 	$(CC) $(HOST_FLAGS) -shared -fPIC "$(SKETCH)/tx_policy.c" -o "$(OUT)/tx_policy.so"
 	FRAMEWORK_BUILD="$(FRAMEWORK_BUILD)" RADIOCTL_UK_DEVICE="$(OUT)/controller-sim" CONTROLLER_TX_LEDGER="$(OUT)/tx_policy.so" \
 		PYTHONPATH="$(ROOT)" $(PYTHON) -B -m unittest discover -s tests
+
+include targets/native/build.mk
+
+# Same scanner translation unit with flat memory, no Arduino or USB sources.
+.PHONY: flat-sx
+flat-sx:
+	mkdir -p "$(NATIVE)/flat-include"
+	PYTHONPATH="$(ROOT)" $(PYTHON) -B generate_descriptor.py --variant rx-433 "$(NATIVE)/flat-include/radioctl_abi.h"
+	$(CC) -std=c99 -Wall -Wextra -Werror -pedantic $(CFLAGS) -I"$(NATIVE)/flat-include" \
+		-DSX_EXTERNAL_IO -Iplatform/native -Icore -Ibackends/sx126x \
+		tests/flat_sx.c backends/sx126x/scanner.c -o "$(NATIVE)/flat-sx"
+	"$(NATIVE)/flat-sx"

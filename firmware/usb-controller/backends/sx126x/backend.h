@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 #include "scanner.h"
-#if CTL_MAX_RX != RADIO_RX_MAX_PAYLOAD || CTL_HAS_TX != defined(CONTROLLER_TX)
-#error Mismatched controller descriptor and backend
-#endif
-#if CTL_HAS_TX && CTL_MAX_TX != RADIO_TX_MAX_PAYLOAD
-#error Incorrect TX limit
+#if CTL_MAX_RX != 255 || CTL_MAX_TX > 255 || !CTL_HAS_RX || !CTL_HAS_ACQUIRE || !CTL_HAS_CONFIGURE
+#error Unsupported scanner descriptor
 #endif
 
 /* Start the nonblocking reset sequence with the live interlock sampled. */
-#define backend_init scan_tick
+#define backend_init scan_init
 #define backend_tick scan_tick
 #define backend_enabled() platform_read(RADIO_ENABLED)
 #define backend_busy() execution
@@ -168,7 +165,7 @@ static void backend_completion_metadata(void)
         field32(CTL_META_OCCUPIED_US, execution_occupied_us);
 }
 
-#ifdef CONTROLLER_UK_TX
+#if CTL_TX_CONFIG_METADATA
 static uint8_t tx_config_id;
 #define backend_tx_snapshot() (tx_config_id = active_config_id)
 #define backend_tx_metadata() field(CTL_META_CONFIG_ID, tx_config_id)

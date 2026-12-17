@@ -34,10 +34,8 @@
 #include "sx126x_regs.h"
 
 
-#ifdef CONTROLLER_TX
-#ifdef CONTROLLER_UK_TX
-#include "tx_policy.h"
-#endif
+#if CTL_HAS_TX
+#include "tx_limits.h"
 enum radio_opcode {
     CLEAR_IRQ_STATUS = 0x02,
     SET_DIO_IRQ_PARAMS = 0x08,
@@ -56,17 +54,6 @@ enum radio_opcode {
 #define LOW_BYTE(value) ((uint8_t)(value))
 #define HIGH_BYTE(value) ((uint8_t)((value) >> 8))
 #define TX_IRQS (SX126X_IRQ_TX_DONE | SX126X_IRQ_TIMEOUT)
-#ifdef CONTROLLER_UK_TX
-/* 255 bytes at the fixed PHY take 399.616 ms before ramp margin. */
-#define TX_RADIO_TIMEOUT_MS 450UL
-#else
-#define TX_RADIO_TIMEOUT_MS 200UL
-#define TX_HOST_TIMEOUT_MS 300UL
-/* Count whole bursts that could overlap either end of a rolling hour. */
-#if ((3600000UL + TX_HOST_TIMEOUT_MS) / RADIO_TX_QUIET_MS + 1) * TX_HOST_TIMEOUT_MS > 36000UL
-#error TX timing exceeds the UK 1 percent duty cycle budget
-#endif
-#endif
 #define TX_RADIO_TIMEOUT_TICKS (TX_RADIO_TIMEOUT_MS * 64UL)
 #if TX_RADIO_TIMEOUT_MS >= TX_HOST_TIMEOUT_MS
 #error Radio timeout must precede host cutoff
@@ -126,10 +113,8 @@ bool radio_transmit(uint8_t *frame, uint8_t length)
     uint32_t started;
     bool started_tx, sent = false;
 
-#ifdef CONTROLLER_UK_TX
-    if (!tx_policy_pending())
+    if (!tx_authorized())
         return false;
-#endif
     if (!platform_read(RADIO_ENABLED) || !platform_read(RADIO_NRESET) ||
         length == 0 ||
 #if RADIO_TX_MAX_PAYLOAD < 255
@@ -165,10 +150,10 @@ bool radio_transmit(uint8_t *frame, uint8_t length)
                (uint32_t)(platform_ms() - started) < TX_HOST_TIMEOUT_MS)
             platform_delay_ms(1);
     platform_write(RADIO_TXEN, 0);
-#ifdef CONTROLLER_UK_TX
+#ifdef tx_measure
     {
         const uint32_t elapsed = platform_ms() - started;
-        tx_rf_ms = elapsed < UINT16_MAX ? (uint16_t)elapsed : UINT16_MAX;
+        tx_measure(elapsed);
     }
 #endif
     if (started_tx && platform_read(RADIO_DIO1) && platform_read(RADIO_ENABLED) &&

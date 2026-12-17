@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 #include <assert.h>
+#include <stdbool.h>
+#include <stdint.h>
+#define FW_LOCAL
+#define FW_STORAGE
 #define FW_ROM
 #define FW_FAST
 #define FW_BIT bool

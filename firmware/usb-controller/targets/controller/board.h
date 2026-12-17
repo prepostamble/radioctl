@@ -4,6 +4,11 @@
 
 #include <Arduino.h>
 
+#ifdef __SDCC
+#define FW_FAST_MATH "fast_math.h"
+#endif
+#define board_quiesce() (RADIO_TXEN = RADIO_RXEN = RADIO_NRESET = 0)
+
 // CH552G pins for the supported controller wiring.
 #define RADIO_DIO1 P3_2
 #define RADIO_BUSY P1_4
@@ -33,6 +38,7 @@ bool radioctl_usb_session_lost(void);
 #define BOARD_SPI_OUT RADIO_MOSI
 #define BOARD_SPI_IN RADIO_MISO
 #ifdef CONTROLLER_UK_TX
+#define BOARD_LARGE_INPUT
 #define BOARD_WIDE_SPI
 #endif
 #endif

@@ -29,7 +29,7 @@ struct radio_packet {
     uint8_t payload[RADIO_RX_MAX_PAYLOAD];
 };
 
-#ifdef CONTROLLER_TX
+#if CTL_HAS_TX
 #define RADIO_TX_QUIET_MS CTL_TX_QUIET_MS
 #define RADIO_TX_FREQUENCY_HZ CTL_TX_HZ
 bool radio_tx_profile_ready(void);

@@ -4,7 +4,7 @@
  * A successful admission MUST be finished, even on uncertain RF failure. */
 #if CTL_HAS_TX_POLICY
 #include "tx_policy.h"
-#if !defined(CONTROLLER_UK_TX) || CTL_TX_HZ != RADIO_TX_FREQUENCY_HZ || \
+#if !defined(CONTROLLER_UK_TX) || CTL_TX_HZ != 869525000UL || \
     CTL_TX_BOOT_MS != TX_QUARANTINE_MS || CTL_TX_LIMIT_UNITS != TX_LIMIT_UNITS || CTL_TX_RESERVE_UNITS != TX_RESERVE_UNITS
 #error UK firmware and descriptor must agree on the enforced TX policy
 #endif
@@ -21,8 +21,16 @@
 #ifdef CONTROLLER_UK_TX
 #error UK transmitter requires the rolling ledger
 #endif
+extern FW_BIT legacy_reserved;
 static FW_PARAM uint32_t quiet_since;
-#define policy_init() (quiet_since = platform_ms())
-#define policy_admit(length) ((uint32_t)(platform_ms() - quiet_since) < RADIO_TX_QUIET_MS ? CTL_REPLY_WAIT : CTL_REPLY_OK)
+#define policy_init() do { legacy_reserved = false; quiet_since = platform_ms(); } while (0)
+static uint8_t legacy_admit(void)
+{
+    if (legacy_reserved || (uint32_t)(platform_ms() - quiet_since) < CTL_TX_QUIET_MS)
+        return CTL_REPLY_WAIT;
+    legacy_reserved = true;
+    return CTL_REPLY_OK;
+}
+#define policy_admit(length) legacy_admit()
 #define policy_finish(length, sent) policy_init()
 #endif

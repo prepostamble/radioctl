@@ -2,7 +2,7 @@
 #include "platform.h"
 #include "sx_bus.h"
 
-#ifdef CONTROLLER_TX
+#if CTL_HAS_TX
 static bool wait_radio_ready(void)
 {
     if (platform_read(RADIO_BUSY)) {

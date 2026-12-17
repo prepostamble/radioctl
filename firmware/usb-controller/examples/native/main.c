@@ -15,7 +15,7 @@ static bool offline, stalled;
 #define io_busy() stalled
 #define io_available() (line[pos] != 0)
 #define io_read() line[pos++]
-#define io_write putchar
+#define io_try_write(c) (putchar(c) != EOF)
 #define io_flush() fflush(stdout)
 #include "hex_stream.h"
 

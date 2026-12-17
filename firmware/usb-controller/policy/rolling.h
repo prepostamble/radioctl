@@ -88,16 +88,18 @@ bool tx_policy_pending(void)
 
 void tx_policy_finish(uint32_t now, uint8_t length, bool sent)
 {
-    uint8_t charge;
+    uint8_t charge = TX_RESERVE_UNITS;
     if (!pending)
         return;
-    charge = policy_settle(length, sent);
-    if (!charge || charge > TX_RESERVE_UNITS) {
+    if (policy_measurement_invalid()) {
         flags |= TX_FLAG_TIMING_FAULT;
-        charge = TX_RESERVE_UNITS;
+    } else if (sent) {
+        charge = policy_charge(length);
+        if (!charge || charge > TX_RESERVE_UNITS) {
+            flags |= TX_FLAG_TIMING_FAULT;
+            charge = TX_RESERVE_UNITS;
+        }
     }
-    if (!sent)
-        charge = TX_RESERVE_UNITS;
     tx_policy_wait(now);
     buckets[slot] += charge;
     used += charge;

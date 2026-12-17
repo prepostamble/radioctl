@@ -40,6 +40,7 @@ def sx_constraints(data):
     if phy[1].values != ((430000000, 440000000) if not caps.max_tx else (850000000, 930000000)):
         raise ValueError("Unsupported tuning or calibration range")
     yield "#define CTL_BW_HALF_KHZ " + ", ".join(str(v // 500) for v in phy[2].values)
+    yield f"#define CTL_TX_CONFIG_METADATA {int(bool(caps.tx_airtime))}"
     if caps.max_tx:
         tx = caps.tx_fixed
         if (not tx or not caps.tx_requires_rx or caps.tx_max_dbm != 0 or
@@ -64,6 +65,8 @@ def main():
     args = parser.parse_args()
     data = descriptor(args.variant)
     definitions = list(sx_constraints(data))
+    definitions.extend(["#if (CTL_MAX_TX != 0) != defined(CONTROLLER_TX)",
+                        '#error "TX selection and descriptor disagree"', "#endif"])
     identity = CONTROLLER_IDENTITY
     if args.variant == "rx-433":
         identity = CONTROLLER_433_IDENTITY

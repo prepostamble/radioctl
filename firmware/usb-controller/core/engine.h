@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 
-/* One static instance per controller. Include after the platform definitions.
+/* One session, statically selected radio instances. Include after the platform definitions.
  * The selected backend is compiled in the same translation unit to preserve
  * address spaces and direct calls on small compilers. */
 #include <stdint.h>
@@ -33,6 +33,46 @@ static FW_FAST uint8_t out_length;
 #if CTL_MAX_RX
 static FW_BIT packet_output;
 #endif
+#ifndef FW_RADIOS
+#define FW_RADIOS 1
+#endif
+#if FW_RADIOS < 1 || FW_RADIOS > 32
+#error Invalid ABI radio count
+#endif
+#if FW_RADIOS > 1
+/* Only homogeneous, independently serviceable instances. Session negotiation,
+ * transport buffers and the current output owner are shared. */
+static uint8_t fw_index, next_radio;
+static struct {
+    uint8_t input_token, input_id, next_id, committed_id;
+    bool committed;
+    uint8_t send_token, send_result;
+#ifdef FW_DEFERRED_TX
+    request_size_t length;
+    uint32_t started;
+#endif
+} radios[FW_RADIOS];
+#define current_radio radios[fw_index]
+#define active_token current_radio.input_token
+#define next_config_id current_radio.next_id
+#define tx_token current_radio.send_token
+#define tx_result current_radio.send_result
+#if HAS_INPUT_OP
+#define active_config_id current_radio.input_id
+#else
+#define active_config_id fixed_config_id
+#endif
+#if CTL_HAS_CONFIGURE
+#define fixed_config_id current_radio.committed_id
+#define configured current_radio.committed
+#else
+#define fixed_config_id 0
+#define configured true
+#endif
+#define tx_length current_radio.length
+#define tx_started current_radio.started
+#else
+#define fw_index 0
 #if HAS_INPUT_OP
 static uint8_t active_token, active_config_id;
 #else
@@ -50,6 +90,11 @@ static FW_BIT configured;
 #endif
 #if CTL_HAS_TX
 static uint8_t tx_token, tx_result;
+#endif
+#ifdef FW_DEFERRED_TX
+static request_size_t tx_length;
+static uint32_t tx_started;
+#endif
 #endif
 #if CTL_UPGRADE_BYTES || CTL_ABI_MINOR == 2
 static FW_BIT negotiated_v2;
@@ -115,11 +160,62 @@ static void reply(uint8_t status)
 #include "policy.h"
 #endif
 
+#if FW_RADIOS > 1 && !defined(BACKEND_INSTANCED)
+#error Multiple radios require a backend with independent indexed storage
+#endif
+#if FW_RADIOS > 1 && CTL_HAS_TX && !defined(POLICY_INSTANCED)
+#error Multiple transmitters require explicit policy ownership
+#endif
+
+#ifdef FW_DEFERRED_TX
+#if !CTL_HAS_TX || FW_DEFERRED_TX < 1 || FW_DEFERRED_TX > 0x7fffffff
+#error Deferred TX requires TX support and a bounded deadline in milliseconds
+#endif
+/* Pending means the backend has consumed the payload and owns the hardware.
+ * A terminal result guarantees RF off. tx_token survives until event encoding. */
+static void tx_settle(uint8_t result)
+{
+    if (result == CTL_PENDING)
+        return;
+    tx_result = result;
+#ifdef backend_tx_snapshot
+    backend_tx_snapshot();
+#endif
+    policy_finish(tx_length, result == CTL_SENT);
+}
+
+static void tx_abort(uint8_t reason)
+{
+    backend_tx_abort();
+    tx_settle(reason);
+}
+
+static void tx_service(void)
+{
+    if (tx_token && tx_result == CTL_PENDING) {
+        if (!backend_enabled())
+            tx_abort(CTL_DISABLED);
+#ifdef policy_healthy
+        else if (!policy_healthy())
+            tx_abort(CTL_FAILED);
+#endif
+        else if ((uint32_t)(platform_ms() - tx_started) >= FW_DEFERRED_TX)
+            tx_abort(CTL_TIMEOUT);
+        else
+            tx_settle(backend_tx_poll());
+    }
+}
+#endif
+
 #if CTL_HAS_READ_CONFIG
 static void read_configuration(bool effective)
 {
     reply(CTL_REPLY_OK);
+#if CTL_READBACK & 2
     if (effective ? !backend_effective() : !configured) {
+#else
+    if (!configured) {
+#endif
         append(0);
         return;
     }
@@ -151,6 +247,16 @@ static void fw_command(void)
 
     if (in_length < 4 || request[0] != CTL_REQUEST || !request[1])
         return;
+#if FW_RADIOS > 1
+    for (uint8_t i = 0; i < FW_RADIOS; ++i) {
+        if (radios[i].input_token == request[1] || radios[i].send_token == request[1]) {
+            reply(CTL_REPLY_BUSY);
+            return;
+        }
+    }
+    if (request[3] < FW_RADIOS)
+        fw_index = request[3];
+#endif
     if (request[2] == CTL_HELLO && request[3] == 255 && (in_length == 5
 #if CTL_UPGRADE_BYTES || CTL_ABI_MINOR == 2
             || (in_length == 6 && request[5] == 2)
@@ -172,7 +278,7 @@ static void fw_command(void)
 #else
             append(CTL_ABI_MINOR);
 #endif
-            append(1);
+            append(FW_RADIOS);
             append(CTL_FW_MAJOR);
             append(CTL_FW_MINOR);
             for (identity = CTL_IDENTITY; *identity; ++identity)
@@ -182,7 +288,7 @@ static void fw_command(void)
     } else if (!negotiated_v2) {
         reply(CTL_REPLY_UNSUPPORTED);
 #endif
-    } else if (request[3] != 0) {
+    } else if (request[3] >= FW_RADIOS) {
         reply(CTL_REPLY_INVALID);
     } else if (request[2] == CTL_DESCRIPTOR && in_length == 6) {
         at = request[4] | ((uint16_t)request[5] << 8);
@@ -226,6 +332,12 @@ static void fw_command(void)
             reply(CTL_REPLY_OK);
         } else
 #endif
+#ifdef FW_DEFERRED_TX
+        if (tx_token && request[4] == tx_token && tx_result == CTL_PENDING) {
+            tx_abort(CTL_CANCELLED);
+            reply(CTL_REPLY_OK);
+        } else
+#endif
             reply(CTL_REPLY_INVALID);
 #endif
 #if CTL_HAS_TX
@@ -254,14 +366,26 @@ static void fw_command(void)
             reply(CTL_REPLY_INVALID);
         else if (!backend_enabled())
             reply(CTL_REPLY_DISABLED);
+#ifdef FW_DEFERRED_TX
+        else if (tx_token
+#if HAS_INPUT_OP
+                 || active_token
+#endif
+                 )
+            reply(CTL_REPLY_BUSY);
+        else if (!configured)
+            reply(CTL_REPLY_INVALID);
+#endif
         else if (!backend_tx_ready())
             reply(CTL_REPLY_POLICY);
+#ifndef FW_DEFERRED_TX
         else if (tx_token
 #if HAS_INPUT_OP
                  || request[1] == active_token
 #endif
                  )
             reply(CTL_REPLY_BUSY);
+#endif
 #if CTL_HAS_TX_POLICY
         else if ((defer_ms = policy_admit(in_length - 4)) != 0) {
             if (defer_ms == policy_closed)
@@ -277,13 +401,27 @@ static void fw_command(void)
 #endif
         else {
             tx_token = request[1];
+#ifdef FW_DEFERRED_TX
+            tx_length = in_length - 4;
+            tx_started = platform_ms();
+            tx_result = CTL_PENDING;
+            if (!backend_enabled())
+                tx_settle(CTL_DISABLED);
+#ifdef policy_healthy
+            else if (!policy_healthy())
+                tx_settle(CTL_FAILED);
+#endif
+            else
+                tx_settle(backend_tx_start(request + 4, tx_length));
+#else
             tx_result = backend_send(request + 4, in_length - 4) ? CTL_SENT : CTL_FAILED;
 #ifdef backend_tx_snapshot
             backend_tx_snapshot();
 #endif
             policy_finish(in_length - 4, tx_result == CTL_SENT);
+#endif
             /* The backend may use the two bytes before the payload as scratch. */
-            output[3] = 0;
+            output[3] = fw_index;
             begin(CTL_REPLY, tx_token, CTL_TX);
             append(CTL_REPLY_OK);
         }
@@ -293,6 +431,9 @@ static void fw_command(void)
                (CTL_HAS_RX && request[2] == CTL_RX) ||
                (CTL_HAS_ACQUIRE && request[2] == CTL_ACQUIRE)) {
         if (backend_busy()
+#ifdef FW_DEFERRED_TX
+            || tx_token
+#endif
 #if HAS_INPUT_OP
             || active_token
 #endif
@@ -345,9 +486,9 @@ static void fw_command(void)
 }
 #undef DESCRIPTOR_SIZE
 
-static void fw_event(void)
+static void radio_event(void)
 {
-    output[3] = 0;
+    output[3] = fw_index;
 #if HAS_INPUT_OP
 #if CTL_HAS_OBSERVATIONS
     if (backend_observations && active_token) {
@@ -378,7 +519,11 @@ static void fw_event(void)
     }
 #endif
 #if CTL_HAS_TX
-    if (tx_token) {
+    if (tx_token
+#ifdef FW_DEFERRED_TX
+        && tx_result != CTL_PENDING
+#endif
+        ) {
         begin(CTL_EVENT, tx_token, CTL_EVENT_COMPLETE);
         tx_token = 0;
         append(tx_result);
@@ -389,38 +534,113 @@ static void fw_event(void)
 #endif
 }
 
+#if FW_RADIOS > 1
+static void fw_event(void)
+{
+    for (uint8_t n = 0; n < FW_RADIOS; ++n) {
+        fw_index = next_radio;
+        if (++next_radio == FW_RADIOS)
+            next_radio = 0;
+        radio_event();
+        if (out_length)
+            return;
+    }
+}
+#else
+#define fw_event radio_event
+#endif
+
+/* Keep the output owner selected across polls, even during a short write. */
+#if FW_RADIOS > 1 || defined(FW_DEFERRED_TX)
+static void fw_tick(void)
+{
+#if FW_RADIOS > 1
+    uint8_t owner = fw_index;
+    for (fw_index = 0; fw_index < FW_RADIOS; ++fw_index) {
+#endif
+#ifdef FW_DEFERRED_TX
+        tx_service();
+#endif
+        backend_tick();
+#if FW_RADIOS > 1
+    }
+    fw_index = owner;
+#endif
+}
+#else
+#define fw_tick backend_tick
+#endif
+
 static void fw_sent(void)
 {
 #if CTL_MAX_RX
-    if (packet_output)
+    if (packet_output) {
         packet_output = backend_packet_pending = false;
+#ifdef backend_packet_release
+        backend_packet_release();
+#endif
+    }
 #endif
     out_length = 0;
 }
 
+#if FW_RADIOS > 1
+#define for_each_radio(action) do { \
+    for (fw_index = 0; fw_index < FW_RADIOS; ++fw_index) { action; } \
+    fw_index = 0; \
+} while (0)
+#else
+#define for_each_radio(action) do { action; } while (0)
+#endif
+
 static void fw_disconnect(void)
 {
+#if FW_RADIOS > 1
+    for (fw_index = 0; fw_index < FW_RADIOS; ++fw_index)
+#endif
+    {
+#ifdef FW_DEFERRED_TX
+        if (tx_token && tx_result == CTL_PENDING)
+            tx_abort(CTL_CANCELLED);
+#endif
 #if HAS_INPUT_OP
-    if (active_token)
-        backend_cancel();
-    drop_orphan();
-    active_token = 0;
+        if (active_token)
+            backend_cancel();
+        drop_orphan();
+#ifdef backend_discard_queue
+        backend_discard_queue();
+#endif
+        active_token = 0;
+#endif
+#if CTL_HAS_TX
+        tx_token = 0;
+#endif
+    }
+#if CTL_MAX_RX
     packet_output = false;
 #endif
 #if CTL_UPGRADE_BYTES || CTL_ABI_MINOR == 2
     negotiated_v2 = false;
 #endif
-#if CTL_HAS_TX
-    tx_token = 0;
+#if FW_RADIOS > 1
+    fw_index = next_radio = 0;
 #endif
     out_length = 0;
 }
 
+#ifdef FW_MANAGED_SHUTDOWN
+static void fw_shutdown(void)
+{
+    fw_disconnect();
+    for_each_radio(backend_shutdown());
+}
+#endif
+
 static void fw_init(void)
 {
     platform_init();
-    backend_init();
+    for_each_radio(backend_init());
 #if CTL_HAS_TX
-    policy_init();
+    for_each_radio(policy_init());
 #endif
 }

@@ -39,6 +39,9 @@ def emit(path, data, identity, version, *, minor=1, extra=(), upgrade=None):
         raise ValueError("No core handler for advertised operation")
     if caps.max_request < (3 if caps.tx_airtime else 2) or (caps.tx_airtime and caps.max_tx > 255):
         raise ValueError("Incompatible request or airtime-policy width")
+    if any(sum(field.width for field in arguments.values()) > caps.max_request
+           for arguments in caps.operations.values()):
+        raise ValueError("Operation arguments exceed request buffer")
     if caps.observations and not caps.max_rx:
         raise ValueError("Observation events require a receive operation")
     if upgrade is not None and not caps.upgrade_minor:
@@ -65,6 +68,7 @@ def emit(path, data, identity, version, *, minor=1, extra=(), upgrade=None):
         f"#define CTL_FW_MAJOR {version[0]}", f"#define CTL_FW_MINOR {version[1]}",
         f'#define CTL_IDENTITY "{identity}"', f"#define CTL_MAX_REQUEST {caps.max_request}",
         f"#define CTL_MAX_RX {caps.max_rx}", f"#define CTL_MAX_TX {caps.max_tx}",
+        f"#define CTL_TX_REQUIRES_RX {int(caps.tx_requires_rx)}",
         f"#define CTL_READBACK_SIZE {readback_size}", f"#define CTL_READBACK {caps.readback}",
         f"#define CTL_HAS_OBSERVATIONS {int(bool(caps.observations))}",
         f"#define CTL_UPGRADE_BYTES {3 if caps.upgrade_minor else 0}", *extra,

@@ -3,6 +3,8 @@
 #include "platform.h"
 #include "radioctl_abi.h"
 #if CTL_HAS_TX
+/* WriteBuffer must keep opcode, offset and payload under one CS. */
+typedef char spi_count_must_fit[((platform_spi_size_t)(CTL_MAX_TX + 2) == CTL_MAX_TX + 2) ? 1 : -1];
 bool sx_transfer(const uint8_t *command, platform_spi_size_t command_length,
                  uint8_t *reply, uint8_t reply_length);
 #endif

@@ -168,6 +168,9 @@ static void reply(uint8_t status)
 #endif
 
 #ifdef FW_DEFERRED_TX
+#if CTL_TX_REQUIRES_RX
+#error Deferred TX owns its radio exclusively and cannot require a concurrent RX
+#endif
 #if !CTL_HAS_TX || FW_DEFERRED_TX < 1 || FW_DEFERRED_TX > 0x7fffffff
 #error Deferred TX requires TX support and a bounded deadline in milliseconds
 #endif

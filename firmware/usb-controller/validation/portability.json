@@ -1,0 +1,559 @@
+{
+  "toolchain": "Arduino CLI 1.3.1 / CH55xDuino 0.0.26 / SDCC 4.2.2 13407 / 16internal / --opt-code-size",
+  "snapshots": {
+    "021aecf": {
+      "uk-869": {
+        "flash": {
+          "used": 14216,
+          "limit": 14336,
+          "free": 120
+        },
+        "iram": {
+          "static_and_reserved": 128,
+          "capacity": 256,
+          "stack_start": 129,
+          "stack_available": 127,
+          "stack_high_water": null
+        },
+        "xram": {
+          "paged": 94,
+          "external": 734,
+          "usb_buffer_bytes": 144,
+          "usb_reserved": 148,
+          "used": 976,
+          "capacity": 1024,
+          "free": 48,
+          "usb_endpoints": {
+            "Ep0Buffer": {
+              "address": 0,
+              "bytes": 8
+            },
+            "Ep1Buffer": {
+              "address": 10,
+              "bytes": 8
+            },
+            "Ep2Buffer": {
+              "address": 20,
+              "bytes": 128
+            }
+          }
+        },
+        "image_sha256": "bca9ed6175fccacc9af8f329063fea5eade46ab5117703458c52943c995e41f7",
+        "matches_incremental_build": true,
+        "radio_transmit_linked": true,
+        "sections": {
+          "entry.c.rel": {
+            "BSEG": 2,
+            "CSEG": 134
+          },
+          "radio_hal.c.rel": {
+            "DSEG": 7,
+            "BSEG": 2,
+            "PSEG": 6,
+            "XSEG": 12,
+            "CSEG": 506
+          },
+          "radio_tx.c.rel": {
+            "DSEG": 5,
+            "BSEG": 2,
+            "PSEG": 1,
+            "XSEG": 25,
+            "CSEG": 864,
+            "CONST": 56
+          },
+          "scanner.c.rel": {
+            "DSEG": 43,
+            "BSEG": 16,
+            "PSEG": 58,
+            "XSEG": 328,
+            "CSEG": 4314,
+            "CONST": 78
+          },
+          "serial.c.rel": {
+            "DSEG": 3,
+            "BSEG": 7,
+            "XSEG": 1,
+            "CSEG": 414
+          },
+          "tx_policy.c.rel": {
+            "DSEG": 6,
+            "BSEG": 2,
+            "PSEG": 12,
+            "XSEG": 47,
+            "CSEG": 966,
+            "CONST": 39
+          },
+          "usb_controller.ino.cpp.rel": {
+            "DSEG": 18,
+            "ISEG": 2,
+            "BSEG": 9,
+            "PSEG": 17,
+            "XSEG": 308,
+            "CSEG": 4080,
+            "CONST": 313
+          },
+          "usb_descriptors.c.rel": {
+            "CONST": 192
+          }
+        }
+      },
+      "legacy-868": {
+        "flash": {
+          "used": 12577,
+          "limit": 14336,
+          "free": 1759
+        },
+        "iram": {
+          "static_and_reserved": 151,
+          "capacity": 256,
+          "stack_start": 154,
+          "stack_available": 102,
+          "stack_high_water": null
+        },
+        "xram": {
+          "paged": 85,
+          "external": 425,
+          "usb_buffer_bytes": 144,
+          "usb_reserved": 148,
+          "used": 658,
+          "capacity": 1024,
+          "free": 366,
+          "usb_endpoints": {
+            "Ep0Buffer": {
+              "address": 0,
+              "bytes": 8
+            },
+            "Ep1Buffer": {
+              "address": 10,
+              "bytes": 8
+            },
+            "Ep2Buffer": {
+              "address": 20,
+              "bytes": 128
+            }
+          }
+        },
+        "image_sha256": "98b979122e19e807bb884870159722140b956b2c72cbcb95dec8b4eac5288d89",
+        "matches_incremental_build": true,
+        "radio_transmit_linked": true,
+        "sections": {
+          "entry.c.rel": {
+            "BSEG": 2,
+            "CSEG": 134
+          },
+          "radio_hal.c.rel": {
+            "DSEG": 4,
+            "BSEG": 2,
+            "PSEG": 5,
+            "XSEG": 11,
+            "CSEG": 486
+          },
+          "radio_tx.c.rel": {
+            "DSEG": 1,
+            "BSEG": 2,
+            "PSEG": 1,
+            "XSEG": 24,
+            "CSEG": 794,
+            "CONST": 56
+          },
+          "scanner.c.rel": {
+            "DSEG": 43,
+            "BSEG": 16,
+            "PSEG": 58,
+            "XSEG": 328,
+            "CSEG": 4308,
+            "CONST": 78
+          },
+          "serial.c.rel": {
+            "DSEG": 3,
+            "BSEG": 7,
+            "XSEG": 1,
+            "CSEG": 414
+          },
+          "tx_policy.c.rel": {},
+          "usb_controller.ino.cpp.rel": {
+            "DSEG": 11,
+            "ISEG": 46,
+            "BSEG": 8,
+            "PSEG": 21,
+            "XSEG": 48,
+            "CSEG": 3586,
+            "CONST": 269
+          },
+          "usb_descriptors.c.rel": {
+            "CONST": 192
+          }
+        }
+      },
+      "rx-433": {
+        "flash": {
+          "used": 11384,
+          "limit": 14336,
+          "free": 2952
+        },
+        "iram": {
+          "static_and_reserved": 150,
+          "capacity": 256,
+          "stack_start": 150,
+          "stack_available": 106,
+          "stack_high_water": null
+        },
+        "xram": {
+          "paged": 80,
+          "external": 400,
+          "usb_buffer_bytes": 144,
+          "usb_reserved": 148,
+          "used": 628,
+          "capacity": 1024,
+          "free": 396,
+          "usb_endpoints": {
+            "Ep0Buffer": {
+              "address": 0,
+              "bytes": 8
+            },
+            "Ep1Buffer": {
+              "address": 10,
+              "bytes": 8
+            },
+            "Ep2Buffer": {
+              "address": 20,
+              "bytes": 128
+            }
+          }
+        },
+        "image_sha256": "3170322a8e2991b0e02026e553d5e369321812611c34c6fd138a0df44133697e",
+        "matches_incremental_build": true,
+        "radio_transmit_linked": false,
+        "sections": {
+          "entry.c.rel": {
+            "BSEG": 2,
+            "CSEG": 134
+          },
+          "radio_hal.c.rel": {
+            "DSEG": 4,
+            "BSEG": 1,
+            "PSEG": 5,
+            "XSEG": 16,
+            "CSEG": 684
+          },
+          "radio_tx.c.rel": {},
+          "scanner.c.rel": {
+            "DSEG": 43,
+            "BSEG": 16,
+            "PSEG": 58,
+            "XSEG": 324,
+            "CSEG": 4106,
+            "CONST": 67
+          },
+          "serial.c.rel": {
+            "DSEG": 3,
+            "BSEG": 7,
+            "XSEG": 1,
+            "CSEG": 414
+          },
+          "tx_policy.c.rel": {},
+          "usb_controller.ino.cpp.rel": {
+            "DSEG": 11,
+            "ISEG": 46,
+            "BSEG": 8,
+            "PSEG": 17,
+            "XSEG": 46,
+            "CSEG": 3278,
+            "CONST": 249
+          },
+          "usb_descriptors.c.rel": {
+            "CONST": 192
+          }
+        }
+      }
+    },
+    "65d5177": {
+      "uk-869": {
+        "flash": {
+          "used": 14288,
+          "limit": 14336,
+          "free": 48
+        },
+        "iram": {
+          "static_and_reserved": 128,
+          "capacity": 256,
+          "stack_start": 129,
+          "stack_available": 127,
+          "stack_high_water": null
+        },
+        "xram": {
+          "paged": 94,
+          "external": 735,
+          "usb_buffer_bytes": 144,
+          "usb_reserved": 148,
+          "used": 977,
+          "capacity": 1024,
+          "free": 47,
+          "usb_endpoints": {
+            "Ep0Buffer": {
+              "address": 0,
+              "bytes": 8
+            },
+            "Ep1Buffer": {
+              "address": 10,
+              "bytes": 8
+            },
+            "Ep2Buffer": {
+              "address": 20,
+              "bytes": 128
+            }
+          }
+        },
+        "image_sha256": "72b2c02bdc4a3b602c5e801877d6490377ae4bbe220a7ea03810a933e8fdfc5b",
+        "matches_incremental_build": true,
+        "radio_transmit_linked": true,
+        "sections": {
+          "board.c.rel": {
+            "CSEG": 54
+          },
+          "entry.c.rel": {
+            "BSEG": 2,
+            "CSEG": 134
+          },
+          "radio_tx.c.rel": {
+            "DSEG": 5,
+            "BSEG": 2,
+            "PSEG": 1,
+            "XSEG": 25,
+            "CSEG": 864,
+            "CONST": 56
+          },
+          "scanner.c.rel": {
+            "DSEG": 43,
+            "BSEG": 16,
+            "PSEG": 58,
+            "XSEG": 328,
+            "CSEG": 4338,
+            "CONST": 78
+          },
+          "serial.c.rel": {
+            "DSEG": 3,
+            "BSEG": 7,
+            "XSEG": 1,
+            "CSEG": 414
+          },
+          "spi.c.rel": {
+            "DSEG": 2,
+            "BSEG": 1,
+            "PSEG": 6,
+            "XSEG": 3,
+            "CSEG": 246
+          },
+          "sx_bus.c.rel": {
+            "DSEG": 5,
+            "BSEG": 1,
+            "XSEG": 9,
+            "CSEG": 208
+          },
+          "tx_policy.c.rel": {
+            "DSEG": 6,
+            "BSEG": 2,
+            "PSEG": 12,
+            "XSEG": 48,
+            "CSEG": 1012,
+            "CONST": 39
+          },
+          "usb_controller.ino.cpp.rel": {
+            "DSEG": 18,
+            "ISEG": 2,
+            "BSEG": 9,
+            "PSEG": 17,
+            "XSEG": 308,
+            "CSEG": 4080,
+            "CONST": 313
+          },
+          "usb_descriptors.c.rel": {
+            "CONST": 192
+          }
+        }
+      },
+      "legacy-868": {
+        "flash": {
+          "used": 12619,
+          "limit": 14336,
+          "free": 1717
+        },
+        "iram": {
+          "static_and_reserved": 151,
+          "capacity": 256,
+          "stack_start": 154,
+          "stack_available": 102,
+          "stack_high_water": null
+        },
+        "xram": {
+          "paged": 85,
+          "external": 425,
+          "usb_buffer_bytes": 144,
+          "usb_reserved": 148,
+          "used": 658,
+          "capacity": 1024,
+          "free": 366,
+          "usb_endpoints": {
+            "Ep0Buffer": {
+              "address": 0,
+              "bytes": 8
+            },
+            "Ep1Buffer": {
+              "address": 10,
+              "bytes": 8
+            },
+            "Ep2Buffer": {
+              "address": 20,
+              "bytes": 128
+            }
+          }
+        },
+        "image_sha256": "5a58b305663f999eab281aa471248ae83d58c5f40a97ee55e396bd730ffebe8d",
+        "matches_incremental_build": true,
+        "radio_transmit_linked": true,
+        "sections": {
+          "board.c.rel": {
+            "CSEG": 54
+          },
+          "entry.c.rel": {
+            "BSEG": 2,
+            "CSEG": 134
+          },
+          "radio_tx.c.rel": {
+            "DSEG": 1,
+            "BSEG": 2,
+            "PSEG": 1,
+            "XSEG": 24,
+            "CSEG": 802,
+            "CONST": 56
+          },
+          "scanner.c.rel": {
+            "DSEG": 43,
+            "BSEG": 16,
+            "PSEG": 58,
+            "XSEG": 328,
+            "CSEG": 4332,
+            "CONST": 78
+          },
+          "serial.c.rel": {
+            "DSEG": 3,
+            "BSEG": 7,
+            "XSEG": 1,
+            "CSEG": 414
+          },
+          "spi.c.rel": {
+            "BSEG": 1,
+            "PSEG": 5,
+            "XSEG": 3,
+            "CSEG": 234
+          },
+          "sx_bus.c.rel": {
+            "DSEG": 4,
+            "BSEG": 1,
+            "XSEG": 8,
+            "CSEG": 200
+          },
+          "tx_policy.c.rel": {
+            "BSEG": 1
+          },
+          "usb_controller.ino.cpp.rel": {
+            "DSEG": 11,
+            "ISEG": 46,
+            "BSEG": 8,
+            "PSEG": 21,
+            "XSEG": 48,
+            "CSEG": 3594,
+            "CONST": 269
+          },
+          "usb_descriptors.c.rel": {
+            "CONST": 192
+          }
+        }
+      },
+      "rx-433": {
+        "flash": {
+          "used": 11006,
+          "limit": 14336,
+          "free": 3330
+        },
+        "iram": {
+          "static_and_reserved": 146,
+          "capacity": 256,
+          "stack_start": 148,
+          "stack_available": 108,
+          "stack_high_water": null
+        },
+        "xram": {
+          "paged": 80,
+          "external": 387,
+          "usb_buffer_bytes": 144,
+          "usb_reserved": 148,
+          "used": 615,
+          "capacity": 1024,
+          "free": 409,
+          "usb_endpoints": {
+            "Ep0Buffer": {
+              "address": 0,
+              "bytes": 8
+            },
+            "Ep1Buffer": {
+              "address": 10,
+              "bytes": 8
+            },
+            "Ep2Buffer": {
+              "address": 20,
+              "bytes": 128
+            }
+          }
+        },
+        "image_sha256": "79c6e800b200334d1c23e48d37786d6798c840ecf8f5209e848e5f5c7b8cfc6d",
+        "matches_incremental_build": true,
+        "radio_transmit_linked": false,
+        "sections": {
+          "board.c.rel": {
+            "CSEG": 54
+          },
+          "entry.c.rel": {
+            "BSEG": 2,
+            "CSEG": 134
+          },
+          "radio_tx.c.rel": {},
+          "scanner.c.rel": {
+            "DSEG": 43,
+            "BSEG": 16,
+            "PSEG": 58,
+            "XSEG": 324,
+            "CSEG": 4130,
+            "CONST": 67
+          },
+          "serial.c.rel": {
+            "DSEG": 3,
+            "BSEG": 7,
+            "XSEG": 1,
+            "CSEG": 414
+          },
+          "spi.c.rel": {
+            "BSEG": 1,
+            "PSEG": 5,
+            "XSEG": 3,
+            "CSEG": 234
+          },
+          "sx_bus.c.rel": {},
+          "tx_policy.c.rel": {},
+          "usb_controller.ino.cpp.rel": {
+            "DSEG": 11,
+            "ISEG": 46,
+            "BSEG": 8,
+            "PSEG": 17,
+            "XSEG": 46,
+            "CSEG": 3272,
+            "CONST": 249
+          },
+          "usb_descriptors.c.rel": {
+            "CONST": 192
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,13 +1,16 @@
 # USB Controller Firmware
 
 The [portable C firmware core](core/engine.h) implements the radioctl ABI
-and operation lifecycle for one radio. The reference targets use a CH552,
+and operation lifecycle for a fixed set of radios sharing one descriptor.
+The reference targets each use one CH552,
 USB CDC and an SX126x. The native targets use only C99 and generated headers.
 No firmware build is required to install the Python host.
 
 - [Implement a backend, platform or transport](PORTING.md)
 - [Minimal frame-oriented receiver](examples/minimal/main.c)
 - [Native virtual targets](examples/native/backend.h)
+- [Deferred TX, two platforms and multiple instances](examples/portable/)
+- [Portability review, resource deltas and remaining hardware tests](validation/portability.md)
 - [255-byte TX validation and resource comparison](validation/tx255.md)
 - [Original framework validation](validation/README.md)
 
@@ -16,6 +19,7 @@ Run the host-side tests from this directory with Python 3.10+, Make and a C99 co
 ```sh
 make minimal
 make native
+make TARGET=native test
 make test CFLAGS='-fsanitize=undefined -fno-sanitize-recover=all'
 ```
 

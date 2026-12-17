@@ -101,11 +101,7 @@ bool radio_transmit(uint8_t *frame, uint8_t length)
         2, SET_STANDBY, SX126X_STANDBY_CFG_RC,
         /* Establish the fixed TX PHY with checked commands independently of
          * the scanner's incremental RX configuration. */
-#ifdef CONTROLLER_UK_TX
-        5, 0x86, 0x36, 0x58, 0x66, 0x66,
-#else
-        5, 0x86, 0x36, 0x41, 0x99, 0x9a,
-#endif
+        5, 0x86, CTL_TX_PLL,
         5, 0x8b, 7, 4, 1, 0,
         5, WRITE_REGISTER, 0x07, 0x40, 0x14, 0x24,
         /* SX1262 nominal PA configuration and a fixed 0 dBm request. */

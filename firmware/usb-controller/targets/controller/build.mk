@@ -14,7 +14,7 @@ BACKEND := sx126x
 TRANSPORT := ch552
 POLICY := policy
 CONTROLLER_SOURCES := core/*.h transport/hex_stream.h transport/$(TRANSPORT)/* \
-    backends/$(BACKEND)/* platform/$(PLATFORM)/* $(POLICY)/* \
+    backends/$(BACKEND)/* platform/$(PLATFORM)/* $(POLICY)/*.h \
     targets/controller/*.c targets/controller/*.h targets/controller/*.ino
 MODE_FLAGS := -DCONTROLLER_RADIOCTL=1 -DCONTROLLER_SCAN=1
 ifneq ($(VARIANT),rx-433)

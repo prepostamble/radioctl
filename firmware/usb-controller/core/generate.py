@@ -4,9 +4,32 @@ from radioctl.capabilities import read_descriptor
 from radioctl.extensions12 import HELLO_MINOR_DETAIL, UPGRADE
 
 
+def schema_definitions(caps):
+    """Compile ordered schema offsets, widths and limits. No runtime interpreter."""
+    for prefix, schemas in (("PHY", caps.families), ("ARGS", caps.operations)):
+        for owner, schema in schemas.items():
+            key = f"CTL_{prefix}_{int(owner)}"
+            offset = int(prefix == "PHY")
+            for field in schema.values():
+                name = f"{key}_{field.id}"
+                yield f"#define {name}_OFFSET {offset}"
+                yield f"#define {name}_WIDTH {field.width}"
+                suffix = "ULL" if field.width == 8 else "UL"
+                if field.ranged:
+                    yield f"#define {name}_MIN {field.values[0]}{suffix}"
+                    yield f"#define {name}_MAX {field.values[1]}{suffix}"
+                else:
+                    values = ", ".join(f"{value}{suffix}" for value in field.values)
+                    yield f"#define {name}_VALUES {values}"
+                offset += field.width
+            yield f"#define {key}_SIZE {offset}"
+    for key in Metadata:
+        yield f"#define CTL_SUPPORTS_{key.name} {int(key in caps.metadata)}"
+
+
 def emit(path, data, identity, version, *, minor=1, extra=(), upgrade=None):
     caps = read_descriptor(data, minor=minor)
-    if not identity.isascii() or not identity.isprintable() or any(c in identity for c in '"\\'):
+    if not identity or not identity.isascii() or not identity.isprintable() or any(c in identity for c in '"\\'):
         raise ValueError("Expected a printable, unescaped identity")
     if minor not in (1, 2) or caps.max_tx > caps.max_request:
         raise ValueError("Unsupported ABI or TX larger than request buffer")
@@ -46,6 +69,7 @@ def emit(path, data, identity, version, *, minor=1, extra=(), upgrade=None):
         f"#define CTL_HAS_OBSERVATIONS {int(bool(caps.observations))}",
         f"#define CTL_UPGRADE_BYTES {3 if caps.upgrade_minor else 0}", *extra,
     ]
+    definitions.extend(schema_definitions(caps))
     for op in sorted(supported):
         definitions.append(f"#define CTL_HAS_{op.name} {int(op in caps.operations)}")
     for prefix, enum in (("", Kind), ("", Op), ("REPLY_", Reply), ("EVENT_", EventCode),

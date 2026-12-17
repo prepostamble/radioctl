@@ -2,6 +2,7 @@
 #ifndef CONTROLLER_TX_POLICY_H
 #define CONTROLLER_TX_POLICY_H
 
+#include "platform.h"
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -36,6 +37,6 @@ bool tx_policy_pending(void);
 void tx_policy_finish(uint32_t now, uint8_t length, bool sent);
 
 /* RF switch-on time measured by the radio HAL path, saturated at UINT16_MAX. */
-extern __pdata uint16_t tx_rf_ms;
+extern FW_PARAM uint16_t tx_rf_ms;
 
 #endif

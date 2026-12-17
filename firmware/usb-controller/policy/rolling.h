@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-only
-#include "tx_policy.h"
-
-#ifdef CONTROLLER_UK_TX
-static __xdata uint16_t buckets[TX_BUCKET_COUNT];
-static __pdata uint32_t epoch;
-static __pdata uint16_t used, last_end;
-__pdata uint16_t tx_rf_ms;
-static __pdata uint8_t slot;
-static __pdata uint8_t flags;
-static __bit pending, off_pending;
+#pragma once
+/* Integer units and controller ticks only. The target supplies the window
+ * geometry, bounds and the charge for the reserved attempt. */
+static FW_STORAGE uint16_t buckets[TX_BUCKET_COUNT];
+static FW_PARAM uint32_t epoch;
+static FW_PARAM uint16_t used, last_end;
+static FW_PARAM uint8_t slot;
+static FW_PARAM uint8_t flags;
+static FW_BIT pending, off_pending;
 
 void tx_policy_init(uint32_t now)
 {
@@ -68,25 +67,6 @@ uint16_t tx_policy_used(void)
     return used + (pending ? TX_RESERVE_UNITS : 0);
 }
 
-uint8_t tx_policy_estimate(uint8_t length)
-{
-    /* Last payload length for each consecutive 10 ms charge starting at 3.
-     * SF7/BW125, CR4/5, explicit header, CRC, DE=0, preamble=8.
-     * ceil(((81 + 20*ceil((8*PL+16)/28))*256 us + 4000 us) / 10000 us).
-     * The exhaustive host test checks every entry independently. */
-    static const __code uint8_t last[] = {
-        1, 5, 12, 19, 26, 33, 40, 47, 54, 61, 68, 75, 82,
-        89, 96, 103, 110, 117, 124, 131, 138, 145, 148, 155, 162, 169,
-        176, 183, 190, 197, 204, 211, 218, 225, 232, 239, 246, 253, 255,
-    };
-    uint8_t i = 0;
-    if (!length)
-        return 0;
-    while (length > last[i])
-        ++i;
-    return i + 3;
-}
-
 uint32_t tx_policy_admit(uint32_t now)
 {
     uint32_t wait;
@@ -96,7 +76,7 @@ uint32_t tx_policy_admit(uint32_t now)
     wait = tx_policy_wait(now);
     if (!wait) {
         pending = true;
-        tx_rf_ms = 0;
+        policy_begin_measurement();
     }
     return wait;
 }
@@ -108,22 +88,16 @@ bool tx_policy_pending(void)
 
 void tx_policy_finish(uint32_t now, uint8_t length, bool sent)
 {
-    uint8_t charge = TX_RESERVE_UNITS;
+    uint8_t charge;
     if (!pending)
         return;
-
-    if (tx_rf_ms >= TX_FAULT_MS) {
-        /* Timing outside the validated envelope. Charge the reservation and
-         * require a new boot quarantine before TX can be authorised again. */
+    charge = policy_settle(length, sent);
+    if (!charge || charge > TX_RESERVE_UNITS) {
         flags |= TX_FLAG_TIMING_FAULT;
-    } else if (sent) {
-        /* Enclose timer quantization and a slow clock (10 ms per 8 ticks) alongside the
-         * nominal PHY estimate. Uncertain outcomes keep the whole reserve. */
-        uint8_t envelope = (uint8_t)((tx_rf_ms + 11U) >> 3);
-        charge = tx_policy_estimate(length);
-        if (envelope > charge)
-            charge = envelope;
+        charge = TX_RESERVE_UNITS;
     }
+    if (!sent)
+        charge = TX_RESERVE_UNITS;
     tx_policy_wait(now);
     buckets[slot] += charge;
     used += charge;
@@ -131,4 +105,3 @@ void tx_policy_finish(uint32_t now, uint8_t length, bool sent)
     last_end = (uint16_t)now;
     off_pending = true;
 }
-#endif

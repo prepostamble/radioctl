@@ -27,8 +27,8 @@
 /* SPI WriteBuffer reuses the two header bytes preceding the payload. */
 #define backend_send(data, size) radio_transmit((data) - 2, size)
 
-static const FW_ROM uint32_t bandwidth_hz[] = {62500UL, 125000UL, 250000UL, 500000UL};
-static const FW_ROM uint16_t bandwidth_half_khz[] = {125, 250, 500, 1000};
+static const FW_ROM uint32_t bandwidth_hz[] = {CTL_PHY_1_2_VALUES};
+static const FW_ROM uint16_t bandwidth_half_khz[] = {CTL_BW_HALF_KHZ};
 static uint32_t read32(FW_FAST uint8_t offset)
 {
     const FW_INPUT uint8_t *p = request + offset;
@@ -49,7 +49,7 @@ static bool upper_bytes_zero(FW_FAST uint8_t offset)
 
 static bool backend_configure(bool acquire)
 {
-    if (in_length != (acquire ? 45 : 29))
+    if (in_length != (acquire ? 4 + CTL_PHY_1_SIZE + CTL_ARGS_5_SIZE : 4 + CTL_PHY_1_SIZE))
         return false;
     FW_PARAM uint32_t freq = read32(5);
     FW_PARAM uint32_t bandwidth = read32(9);
@@ -58,7 +58,7 @@ static bool backend_configure(bool acquire)
     uint8_t bw = 0;
     FW_STORAGE struct scan_profile * FW_LOCAL target;
 
-    if (request[4] != 1 || freq < CTL_RX_MIN_HZ || freq > CTL_RX_MAX_HZ ||
+    if (request[4] != 1 || freq < CTL_PHY_1_1_MIN || freq > CTL_PHY_1_1_MAX ||
         sf < RADIO_SF_MIN || sf > RADIO_SF_MAX || cr < RADIO_CR_MIN || cr > RADIO_CR_MAX ||
         !upper_bytes_zero(13) || !upper_bytes_zero(17) || !upper_bytes_zero(21) ||
         !preamble || request[27] || request[28])

@@ -6,7 +6,7 @@
 #define SCAN_FLAG FW_BIT
 #define SCAN_PROFILES 1
 #define SCAN_FIXED SCAN_PROFILES
-#define SCAN_MAX_ACQUIRE_MS 60000
+#define SCAN_MAX_ACQUIRE_MS CTL_ARGS_5_1_MAX
 #define LO(value) ((uint8_t)(value))
 #define HI(value) ((uint8_t)((value) >> 8))
 

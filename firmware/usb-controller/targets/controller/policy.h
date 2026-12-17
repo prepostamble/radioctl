@@ -21,7 +21,7 @@
 #ifdef CONTROLLER_UK_TX
 #error UK transmitter requires the rolling ledger
 #endif
-static __pdata uint32_t quiet_since;
+static FW_PARAM uint32_t quiet_since;
 #define policy_init() (quiet_since = platform_ms())
 #define policy_admit(length) ((uint32_t)(platform_ms() - quiet_since) < RADIO_TX_QUIET_MS ? CTL_REPLY_WAIT : CTL_REPLY_OK)
 #define policy_finish(length, sent) policy_init()

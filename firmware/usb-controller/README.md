@@ -41,7 +41,7 @@ The UK policy accounts for up to 360 seconds of charged airtime per rolling
 hour. It retains the full 650 ms reservation for uncertain attempts and
 starts a 3,961.012 device-second quarantine after controller reset.
 USB reconnects preserve the ledger. A hardware reboot starts the full
-quarantine again. This image does not implement the experimental
+quarantine again. This image does not implement the optional
 nonvolatile journal. Conducted power, occupied bandwidth,
 emissions, clock tolerance and antenna performance require measurement
 before enabling RF operation.

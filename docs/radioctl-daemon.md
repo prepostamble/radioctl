@@ -68,7 +68,7 @@ USB loss the daemon invalidates attached sessions and retries the device
 path. Reconnect clients to the new generation. Start RX or scan explicitly
 once the device is back.
 
-Use direct mode for raw serial capture and for firmware experiments that
+Use direct mode for raw serial capture and for firmware tests that
 need their own wire negotiation. Stop the daemon first if it owns that
 device. The daemon supports the standard operations used by the CLI.
 Vendor-specific operations can use a direct session. Scan scheduling

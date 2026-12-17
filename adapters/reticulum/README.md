@@ -1,6 +1,6 @@
 # Reticulum and MeshChat over radioctl
 
-This experimental Reticulum interface carries datagrams between matching
+This Reticulum interface carries datagrams between matching
 adapters using radios managed by `radioctld`. It requires radioctl 0.1.2 or
 newer and Python 3.10 or newer. The adapter is a separate Reticulum module.
 
@@ -15,7 +15,7 @@ Download both Debian packages from the same build. Run APT from the
 directory containing them, using the filenames from that build.
 
 ```sh
-sudo apt install ./radioctl_0.1.2-1_all.deb ./radioctl-reticulum_0.1.2-1_all.deb
+sudo apt install ./radioctl_1.3-1_all.deb ./radioctl-reticulum_1.3-1_all.deb
 ```
 
 The Debian adapter package installs the module under
@@ -157,7 +157,7 @@ then try a short message once both peers are visible.
   packet formats allow it. The adapter checks these limits at startup.
 - `packet_lifetime` is the local queue lifetime and receiver assembly
   lifetime in seconds. Its default is 120. Increase it on both endpoints
-  for slow experiments. This does not extend Reticulum protocol timeouts.
+  for slow links. This does not extend Reticulum protocol timeouts.
   `tx_timeout` defaults to 10 seconds for a firmware completion. Set
   `socket` to use a non-default daemon socket.
 - During a firmware deferral the adapter continues receiving. It honors

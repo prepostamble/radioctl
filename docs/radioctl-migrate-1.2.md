@@ -1,4 +1,4 @@
-# Migrate to experimental radioctl ABI 1.2
+# Migrate to provisional radioctl ABI 1.2
 
 The 1.2 host works with existing ABI 1.0 and 1.1 firmware. Manufacturers can leave existing firmware, descriptors, widths and HELLO handling in place. ABI 1.2 is useful when a device needs direction-independent discovery, wider frequency words, or richer capability declarations. No physical device was accessed or flashed for this implementation.
 

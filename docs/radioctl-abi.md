@@ -1,6 +1,6 @@
 # radioctl wire ABI 1.x
 
-**Status: experimental.** This document describes the base wire protocol for ABI 1.x.
+**Status: provisional.** This document describes the base wire protocol for ABI 1.x.
 Version 1.1 adds optional capability and readback records without changing
 existing frame layouts. [ABI 1.2](radioctl-abi-1.2.md) adds explicit
 minor negotiation, direction-independent discovery and optional descriptor

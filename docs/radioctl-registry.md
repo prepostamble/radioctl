@@ -1,6 +1,6 @@
 # radioctl identifier registry
 
-This registry is part of the experimental 1.x ABI. Assignments are
+This registry is part of the provisional 1.x ABI. Assignments are
 append-only within a major. Conventional terms describe radio functions
 and units across implementations. Chipset register maps have no role in
 generic configuration. Vendor owners manage UUID-scoped identifiers.
@@ -9,7 +9,7 @@ generic configuration. Vendor owners manage UUID-scoped identifiers.
 
 Standard family 1 is LoRa and 2 is FSK. Zero is reserved. 3–127 are
 reserved for standard assignments. Families 128–239 are unallocated
-experimental aliases and MUST NOT be treated as portable registered
+aliases and MUST NOT be treated as portable registered
 families until a namespace mapping is standardised. 240–255 are
 reserved. A parameter name appears in its owning scope.
 

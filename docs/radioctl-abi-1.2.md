@@ -1,4 +1,4 @@
-# Experimental radioctl ABI 1.2 extensions
+# Provisional radioctl ABI 1.2 extensions
 
 This document is normative for the optional ABI 1.2 records and the 1.2 minimum contract. The [base wire ABI](radioctl-abi.md), [descriptor format](radioctl-descriptors.md) and [identifier registry](radioctl-registry.md) still apply. All integers on the wire are little-endian. Framing, tokens, operation IDs, base metadata and legacy field encodings retain their meanings.
 

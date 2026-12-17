@@ -8,7 +8,7 @@ from .profiles import Profile, validate_profile
 from .session import (Completion, ConfigurationSnapshot, ExtensionEvent, ObservationEvent, Packet,
                       Radio, Rejected, Session, Status)
 
-__version__ = "0.1.2"
+__version__ = "1.3"
 
 __all__ = ["API_VERSION", "Capabilities", "Completion", "Configuration", "ConfigurationError",
            "ConfigurationSnapshot", "DeviceInfo", "ExtensionEvent", "Incompatible", "Metadata",

@@ -24,7 +24,7 @@ documents the per-slot packet limits, channels and resource bindings.
 | Accounting | A simulated 96-byte SF8 attempt reserved 298 ms. Killing the process before completion retained that charge. Three 32-byte FSK sends charged 34 ms each. All TX scopes were denied at 400 ms until expiry. Failed anchor access closed the domain while RX continued. |
 | Journal | [C fault injector](../tests/test_journal.c) checked 140 interruption positions through a rotation, 512 single-bit mutations, binding and epoch changes, anchor mismatch and even wear over 36 commits. File tests covered stale, missing and truncated data, clock rollback, interruption and restart. |
 
-The 400 ms domain is an experimental controller constraint. It is independent
+The 400 ms domain is a simulated controller constraint. It is independent
 of the CH552 UK policy. A file-backed restart exercises OS process durability.
 It cannot prove atomic flash recovery, filesystem power-loss durability,
 secure time or resistance to physical rollback.
@@ -79,7 +79,7 @@ RX-only objects.
   assumes one front end, uses SX commands, LoRa timings and its fixed
   acquisition sequence. Its build generator also specializes one tuning
   range. Multiple actual SX drivers need private storage or symbol
-  isolation. This experiment does not link a real SX and CC driver.
+  isolation. The mixed target does not link a real SX and CC driver.
 - **Platform.** The same virtual source units compile for native and
   RP2040. Backend portability depends on meeting the driver's actual
   clock, pin, SPI, interrupt and memory contracts. CH552 bit variables,

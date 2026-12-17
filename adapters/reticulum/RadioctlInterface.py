@@ -1,4 +1,4 @@
-"""Experimental Reticulum interface for a radio managed by radioctld."""
+"""Reticulum interface for a radio managed by radioctld."""
 
 from collections import OrderedDict, deque
 from dataclasses import dataclass, field

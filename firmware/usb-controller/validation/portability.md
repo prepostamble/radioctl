@@ -3,7 +3,7 @@
 This review compares the source baseline `021aecf` with implementation
 `65d5177` on `main`. The [internal contracts](../PORTING.md)
 and [linker measurements](portability.json) accompany the review. Only
-firmware and experimental fixtures changed. Host software and wire definitions
+firmware and test fixtures changed. Host software and wire definitions
 are unchanged. No board was flashed, no physical radio was exercised and no
 release was published.
 
@@ -90,7 +90,7 @@ The section deltas account for the flash differences.
   separated board/SPI/BUSY objects and 46 in the policy object. The policy
   split adds an extra byte of SDCC XRAM temporary storage for charge
   computation. The UK sketch's CSEG is unchanged at 4,080 bytes. An inline
-  settlement experiment exceeded flash and was rejected.
+  settlement variant exceeded flash and was rejected.
 - Legacy adds 24 bytes for scanner startup, two at the hardware boundary,
   eight for reservation handling in the sketch and eight at physical TX
   entry. The reservation uses one additional bit without increasing

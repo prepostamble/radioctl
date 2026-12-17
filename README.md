@@ -1,7 +1,7 @@
 # radioctl
 
 radioctl is a Linux CLI and Python library for packet radios that implement
-the experimental radioctl ABI. Discover radios, validate and apply profiles,
+the provisional radioctl ABI. Discover radios, validate and apply profiles,
 receive packets, run acquisition scans and inspect advertised TX limits.
 The same interface supports different PHYs and devices with multiple radios.
 Python 3.10 or later is required. The host package has no runtime dependencies
@@ -11,11 +11,11 @@ outside the Python standard library.
 
 ### Debian package
 
-Download `radioctl_0.1.1-1_all.deb` from the [v0.1.1 release](https://github.com/prepostamble/radioctl/releases/tag/v0.1.1).
+Download `radioctl_1.3-1_all.deb` from the [v1.3 release](https://github.com/prepostamble/radioctl/releases/tag/v1.3).
 Run this from the directory containing the download.
 
 ```sh
-sudo apt install ./radioctl_0.1.1-1_all.deb
+sudo apt install ./radioctl_1.3-1_all.deb
 ```
 
 Use `radioctl --version` to see the CLI version, entry point and loaded
@@ -69,7 +69,7 @@ radioctl conformance --virtual abi12-uwb --exercise-rx --profile examples/abi12-
 
 ## Receive packets
 
-From the extracted [sample config ZIP](https://github.com/prepostamble/radioctl/releases/download/v0.1.1/radioctl-uk-lora-examples.zip),
+From the extracted [sample config ZIP](https://github.com/prepostamble/radioctl/releases/download/v1.3/radioctl-uk-lora-examples.zip),
 open the `uk-lora` directory. Pick a profile that matches the traffic you
 want to hear. This example listens to NEMesh.
 
@@ -141,34 +141,6 @@ Use `radioctl daemon status` to check the connection. The
 [daemon guide](docs/radioctl-daemon.md) covers direct mode, policy queries,
 USB reconnection, the optional user service, and Debian packaging.
 
-## File transfer and remote administration
-
-radioctl gives applications access to individual radio packets through
-`rx`, `tx` and the [Python API](docs/radioctl-user-api.md). File
-transfer and SSH require a separate application protocol. Before designing
-one, check the packet size, fixed PHY and timing policy advertised by the
-device. This command only queries the policy.
-
-```sh
-radioctl tx-policy --device /dev/ttyACM0 --length 32
-```
-
-- **Small files.** An application can split an authenticated transfer into
-  numbered fragments, retransmit missing fragments, and return an
-  authenticated receipt after verifying the full file. In the separate radio
-  research checkout, start with
-  `experiments/ssh_radio/guarded/qr_demo/README.md` for a two-device
-  walkthrough using a prepared QR bitmap and a privately shared pair file.
-  Start the receiver first, then the sender. The receiver verifies the
-  bitmap and returns a completion reply. Use the demonstration's preflight
-  to check whether your hardware and firmware match.
-- **SSH and remote administration.** The SSH experiment in
-  `experiments/ssh_radio/guarded/README.md` uses isolated local endpoints
-  and replays their traffic under the guarded radio policy. Under the
-  study's 32-byte packets and 40-second quiet interval, OpenSSH cold
-  authentication had a median of about 71 minutes in the lossless
-  reliable-carrier model.
-
 ## Build compatible firmware
 
 The [firmware developer guide](docs/radioctl-firmware.md) walks through
@@ -180,7 +152,7 @@ controllers connected to an SX126x.
 ## Documentation
 
 - [CLI and portable profiles](docs/radioctl-cli.md)
-- [Experimental Reticulum and MeshChat adapter](adapters/reticulum/README.md)
+- [Reticulum and MeshChat adapter](adapters/reticulum/README.md)
 - [Python API](docs/radioctl-user-api.md)
 - [Base wire ABI](docs/radioctl-abi.md) and [ABI 1.2 extensions](docs/radioctl-abi-1.2.md)
 - [Capability descriptors](docs/radioctl-descriptors.md) and [identifier registry](docs/radioctl-registry.md)
@@ -189,4 +161,4 @@ controllers connected to an SX126x.
 
 Run the regression suite from the checkout with
 `python -m unittest discover -s tests`. The tests use virtual devices and a
-Linux pseudo-terminal. This ABI is experimental.
+Linux pseudo-terminal. This ABI is provisional.

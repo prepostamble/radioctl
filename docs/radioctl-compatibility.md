@@ -28,7 +28,7 @@ legacy view rejects the one-byte HELLO. A dual-mode device applies the
 legacy schema and restrictions while that view is selected. Discovery
 does not authenticate the device or the client.
 
-ABI 1.x is experimental. Once an ID ships, minor revisions preserve
+ABI 1.x is provisional. Once an ID ships, minor revisions preserve
 its interpretation and can deprecate it in documentation. Removing an
 assigned standard field, changing a required operation's semantics or
 reinterpreting units needs a new major. Implementation reports and

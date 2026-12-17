@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "radioctl"
 dynamic = ["version"]
-description = "Linux packet-radio CLI and experimental device ABI"
+description = "Linux packet-radio CLI and provisional device ABI"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {file = "LICENSE"}

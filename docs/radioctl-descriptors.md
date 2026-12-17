@@ -1,6 +1,6 @@
 # Capability descriptors and configuration schema
 
-This document defines the base descriptor records used by experimental
+This document defines the base descriptor records used by provisional
 ABI 1.1 and 1.2. See the [1.2 record definitions](radioctl-abi-1.2.md#descriptor-records)
 for optional extensions and the additional direction-specific checks.
 Descriptors are immutable byte strings. They MAY be generated offline

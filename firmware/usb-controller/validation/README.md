@@ -7,10 +7,10 @@ UK TX behaviour and build sizes see [255-byte TX recovery](tx255.md).
 
 The baseline is public commit `866376f7548fc35522d5f9d42df132ca7d978890`
 of prepostamble/radioctl, reporting firmware 2.4. Both of its transmitters
-are limited to 32 bytes. The separate experimental 2.5 persistent-policy
-image and 255-byte lab image lacked corresponding source in this checkout.
+are limited to 32 bytes. The earlier 2.5 persistent-policy
+image and 255-byte reference image lacked corresponding source in this checkout.
 These results apply only to the three published targets. Do not substitute
-these builds for experimental images expecting different limits or storage.
+these builds for images expecting different limits or storage.
 
 The ABI and Python host code are unchanged. The target now selects the
 backend and policy at compile time. It retains the SPI buffer prefix reuse,
@@ -43,7 +43,7 @@ section sizes. The new dispatch, metadata calls, stream reset, orphan
 accounting and token checks are included in these totals. Legacy gained
 the outstanding TX and RX token checks already used by UK. SDCC reserved
 two fewer direct bytes for the sketch, with one additional bit on legacy
-and RX-only within the existing allocation. An inlining experiment grew
+and RX-only within the existing allocation. Inlining grew
 the UK build to 14,481 bytes and was rejected.
 
 The longest identified sketch-local direct call chains from loop still

@@ -59,6 +59,15 @@ def read_resources(image):
         raise ValueError("Unexpected CH552 XRAM layout. Check the board/core link flags.")
     xram_total = endpoints_end + paged + external
     xram_limit = endpoints_end + user_limit
+    # The linker may leave alignment holes between PSEG and XSEG. Counting
+    # bytes alone does not prove that the highest allocated address fits.
+    segment = re.search(r"^\s*EXTERNAL RAM\s+(0x\w+)\s+(0x\w+)", mem, re.M)
+    if not segment:
+        raise ValueError("Missing external RAM addresses")
+    start, end = (int(item, 16) for item in segment.groups())
+    if (paged and (int(page[1], 16) != endpoints_end or int(page[2], 16) + 1 != endpoints_end + paged)
+            or start < endpoints_end + paged or end - start + 1 != external or end >= xram_limit):
+        raise ValueError("Invalid or overlapping CH552 XRAM segments")
     if flash > flash_limit or xram_total > xram_limit:
         raise ValueError("Firmware exceeds CH552 storage limits")
     return {
@@ -71,7 +80,8 @@ def read_resources(image):
                  "stack_high_water": None},
         "xram": {"paged": paged, "external": external, "usb_buffer_bytes": usb_bytes,
                  "usb_reserved": endpoints_end, "used": xram_total, "capacity": xram_limit,
-                 "free": xram_limit - xram_total, "usb_endpoints": endpoints},
+                 "free": xram_limit - xram_total, "tail_free": xram_limit - end - 1,
+                 "linker_gap": start - endpoints_end - paged, "usb_endpoints": endpoints},
     }
 
 

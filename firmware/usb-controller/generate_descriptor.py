@@ -39,7 +39,6 @@ def sx_constraints(data):
         raise ValueError("Unsupported SX126x encoding or feature")
     if phy[1].values != ((430000000, 440000000) if not caps.max_tx else (850000000, 930000000)):
         raise ValueError("Unsupported tuning or calibration range")
-    yield "#define CTL_BW_HALF_KHZ " + ", ".join(str(v // 500) for v in phy[2].values)
     yield f"#define CTL_TX_CONFIG_METADATA {int(bool(caps.tx_airtime))}"
     if caps.max_tx:
         tx = caps.tx_fixed

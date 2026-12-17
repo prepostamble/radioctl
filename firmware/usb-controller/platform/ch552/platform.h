@@ -3,6 +3,7 @@
 #include "board.h"
 
 #define FW_ROM __code
+#define FW_LITTLE_ENDIAN
 #ifdef BOARD_LARGE_INPUT
 /* Independent of the RX buffer even during a partial CDC request. */
 #define FW_INPUT __xdata

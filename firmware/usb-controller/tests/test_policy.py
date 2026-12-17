@@ -160,6 +160,23 @@ class FirmwarePolicyTest(unittest.TestCase):
         self.assertEqual(self.radio.read_configuration(effective=True).configuration, config)
         return token
 
+    def test_bandwidth_roundtrip_and_full_word_validation(self):
+        import struct
+        for bw in (62500, 125000, 250000, 500000):
+            cfg = Configuration(1, {**UK_TX_PHY.fields, 2: bw})
+            self.radio.configure(cfg)
+            self.assertEqual(self.radio.read_configuration().configuration, cfg)
+        base = struct.pack("<B10I", 1, 869525000, 125000, 7, 5, 18, 8, 250, 2, 22, 10)
+        for index in range(9, len(base)):
+            if index % 4 == 1 or index in (22, 26):
+                continue
+            malformed = bytearray(base)
+            malformed[index] = 1
+            self.assertEqual(self.raw(Op.ACQUIRE, malformed), Reply.INVALID, index)
+            if index < 25:
+                self.assertEqual(self.raw(Op.CONFIGURE, malformed[:25]), Reply.INVALID, index)
+        self.assertEqual(self.radio.read_configuration().configuration, cfg)
+
     def test_capabilities_and_malformed_arm_cannot_bypass_gate(self):
         self.assertEqual(self.session.version, (1,2))
         self.assertEqual(self.session.identity, CONTROLLER_IDENTITY)

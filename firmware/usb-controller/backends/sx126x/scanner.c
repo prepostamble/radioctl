@@ -344,19 +344,11 @@ static void finish(uint8_t next)
     state = next;
 }
 
-/* Valid half-kHz values are 125, 250, 500 (0x1f4) and 1000 (0x3e8). */
-static uint8_t bandwidth_index(uint16_t half_khz)
-{
-    uint8_t high = HI(half_khz);
-
-    return high ? (high >> 1) + 2 : LO(half_khz) != 125;
-}
-
 /* Scale by 2^SF / (BW / 62500). A symbol lasts this factor times 16 us. */
 static uint32_t scale_rx_time(FW_FAST uint32_t units)
 {
     const FW_STORAGE struct radio_profile * FW_FAST phy = &selected_profile->phy;
-    return units << (phy->spreading_factor - bandwidth_index(phy->bandwidth_half_khz));
+    return units << (phy->spreading_factor - phy->bandwidth_index);
 }
 
 static uint32_t preamble_grace(void)
@@ -489,10 +481,9 @@ static void configure(void)
         send(0x86, 5, 0);
         return;
     case MODULATION:
-        if (SAME_PHY(bandwidth_half_khz) &&
-            !profile_diff(offsetof(struct radio_profile, spreading_factor), 2))
+        if (!profile_diff(offsetof(struct radio_profile, bandwidth_index), 3))
             return;
-        code = bandwidth_index(p->phy.bandwidth_half_khz);
+        code = p->phy.bandwidth_index;
         frame[1] = p->phy.spreading_factor;
         frame[2] = 3 + code;
         frame[3] = p->phy.coding_rate - 4;
@@ -847,7 +838,7 @@ void scan_request_rssi(void)
 bool radio_tx_profile_ready(void)
 {
     static const FW_ROM struct radio_profile tx_phy = {
-        RADIO_TX_FREQUENCY_HZ, 250, RADIO_DEFAULT_PREAMBLE_SYMBOLS, 7, 5, 0x12,
+        RADIO_TX_FREQUENCY_HZ, RADIO_DEFAULT_PREAMBLE_SYMBOLS, 1, 7, 5, 0x12,
     };
     const FW_STORAGE uint8_t *current = (const FW_STORAGE uint8_t *)&scan_profiles[SCAN_FIXED].phy;
     const FW_ROM uint8_t *expected = (const FW_ROM uint8_t *)&tx_phy;

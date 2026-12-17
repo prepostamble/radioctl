@@ -74,22 +74,22 @@ static struct {
 #else
 #define fw_index 0
 #if HAS_INPUT_OP
-static uint8_t active_token, active_config_id;
+static FW_PARAM uint8_t active_token, active_config_id;
 #else
 #define active_config_id fixed_config_id
 #endif
 #if CTL_HAS_CONFIGURE || CTL_HAS_ACQUIRE
-static uint8_t next_config_id;
+static FW_PARAM uint8_t next_config_id;
 #endif
 #if CTL_HAS_CONFIGURE
-static uint8_t fixed_config_id;
+static FW_PARAM uint8_t fixed_config_id;
 static FW_BIT configured;
 #else
 #define configured true
 #define fixed_config_id 0
 #endif
 #if CTL_HAS_TX
-static uint8_t tx_token, tx_result;
+static FW_PARAM uint8_t tx_token, tx_result;
 #endif
 #ifdef FW_DEFERRED_TX
 static request_size_t tx_length;

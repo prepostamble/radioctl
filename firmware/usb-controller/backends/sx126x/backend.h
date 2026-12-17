@@ -25,23 +25,35 @@
 #define backend_send(data, size) radio_transmit((data) - 2, size)
 
 static const FW_ROM uint32_t bandwidth_hz[] = {CTL_PHY_1_2_VALUES};
-static const FW_ROM uint16_t bandwidth_half_khz[] = {CTL_BW_HALF_KHZ};
+
 static uint32_t read32(FW_FAST uint8_t offset)
 {
     const FW_INPUT uint8_t *p = request + offset;
 
+#ifdef FW_LITTLE_ENDIAN
+    union { uint32_t value; unsigned char bytes[4]; } word;
+    word.bytes[0] = p[0];
+    word.bytes[1] = p[1];
+    word.bytes[2] = p[2];
+    word.bytes[3] = p[3];
+    return word.value;
+#else
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
            ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+#endif
 }
 
-static uint16_t read16(FW_FAST uint8_t offset)
+/* All words following bandwidth have one useful byte except the two
+ * 16-bit durations. Validate their complete canonical representations. */
+static bool valid_padding(uint8_t last)
 {
-    return request[offset] | ((uint16_t)request[offset + 1] << 8);
-}
-
-static bool upper_bytes_zero(FW_FAST uint8_t offset)
-{
-    return !(request[offset + 1] | request[offset + 2] | request[offset + 3]);
+    uint8_t i;
+    for (i = 13; i <= last; i += 4) {
+        const FW_INPUT uint8_t *p = request + i;
+        if (p[3] || p[2] || (i != 25 && i != 29 && p[1]))
+            return false;
+    }
+    return true;
 }
 
 static bool backend_configure(bool acquire)
@@ -51,14 +63,13 @@ static bool backend_configure(bool acquire)
     FW_PARAM uint32_t freq = read32(5);
     FW_PARAM uint32_t bandwidth = read32(9);
     const uint8_t sf = request[13], cr = request[17];
-    const uint16_t preamble = read16(25);
+    const uint16_t preamble = request[25] | ((uint16_t)request[26] << 8);
     uint8_t bw = 0;
     FW_STORAGE struct scan_profile * FW_LOCAL target;
 
     if (request[4] != 1 || freq < CTL_PHY_1_1_MIN || freq > CTL_PHY_1_1_MAX ||
         sf < RADIO_SF_MIN || sf > RADIO_SF_MAX || cr < RADIO_CR_MIN || cr > RADIO_CR_MAX ||
-        !upper_bytes_zero(13) || !upper_bytes_zero(17) || !upper_bytes_zero(21) ||
-        !preamble || request[27] || request[28])
+        !preamble || !valid_padding(acquire ? 41 : 25))
         return false;
     while (bandwidth != bandwidth_hz[bw]) {
         if (++bw == sizeof(bandwidth_hz) / sizeof(bandwidth_hz[0]))
@@ -66,11 +77,10 @@ static bool backend_configure(bool acquire)
     }
 
     if (acquire) {
-        const uint16_t hold = read16(29);
+        const uint16_t hold = request[29] | ((uint16_t)request[30] << 8);
         const uint8_t symbols = request[33];
-        if (!hold || hold > SCAN_MAX_ACQUIRE_MS || request[31] || request[32] ||
-            !symbols || symbols > 16 || (symbols & (symbols - 1)) ||
-            !upper_bytes_zero(33) || !upper_bytes_zero(37) || !upper_bytes_zero(41))
+        if (!hold || hold > SCAN_MAX_ACQUIRE_MS ||
+            !symbols || symbols > 16 || (symbols & (symbols - 1)))
             return false;
         preserve_applied_profile(0);
         target = &scan_profiles[0];
@@ -83,7 +93,7 @@ static bool backend_configure(bool acquire)
         target = &scan_profiles[SCAN_FIXED];
     }
     target->phy.frequency_hz = freq;
-    target->phy.bandwidth_half_khz = bandwidth_half_khz[bw];
+    target->phy.bandwidth_index = bw;
     target->phy.spreading_factor = sf;
     target->phy.coding_rate = cr;
     target->phy.sync_word = request[21];
@@ -101,14 +111,10 @@ static void append_config_word(FW_PARAM uint16_t value)
 static void backend_encode_configuration(bool effective)
 {
     const FW_STORAGE struct radio_profile * FW_FAST phy;
-    uint8_t bw = 0;
-
     phy = (effective && scan_mode) ? &scan_profiles[0].phy : &scan_profiles[SCAN_FIXED].phy;
-    while (bw < 3 && phy->bandwidth_half_khz != bandwidth_half_khz[bw])
-        ++bw;
     append(1);                              /* LoRa, followed by the six u32 words. */
     append_long(phy->frequency_hz);
-    append_long(bandwidth_hz[bw]);
+    append_long(bandwidth_hz[phy->bandwidth_index]);
     append_config_word(phy->spreading_factor);
     append_config_word(phy->coding_rate);
     append_config_word(phy->sync_word);
@@ -152,21 +158,23 @@ static void backend_packet_metadata(void)
     field16(CTL_META_SIGNAL_RSSI_HALF_DBM, packet_signal_half);
 }
 
+static void optional32(FW_PARAM uint8_t id, const FW_PARAM uint32_t *value)
+{
+    if (*value)
+        field32(id, *value);
+}
+
 static void backend_completion_metadata(void)
 {
     field(CTL_META_CONFIG_ID, active_config_id);
-    if (execution_switch_us)
-        field32(CTL_META_SWITCH_US, execution_switch_us);
-    if (execution_cad_us)
-        field32(CTL_META_CAD_US, execution_cad_us);
-    if (execution_rx_ready_us)
-        field32(CTL_META_RX_READY_US, execution_rx_ready_us);
-    if (execution_occupied_us)
-        field32(CTL_META_OCCUPIED_US, execution_occupied_us);
+    optional32(CTL_META_SWITCH_US, &execution_switch_us);
+    optional32(CTL_META_CAD_US, &execution_cad_us);
+    optional32(CTL_META_RX_READY_US, &execution_rx_ready_us);
+    optional32(CTL_META_OCCUPIED_US, &execution_occupied_us);
 }
 
 #if CTL_TX_CONFIG_METADATA
-static uint8_t tx_config_id;
+static FW_PARAM uint8_t tx_config_id;
 #define backend_tx_snapshot() (tx_config_id = active_config_id)
 #define backend_tx_metadata() field(CTL_META_CONFIG_ID, tx_config_id)
 #endif

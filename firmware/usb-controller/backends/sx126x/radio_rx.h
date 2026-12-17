@@ -9,8 +9,8 @@
 
 struct radio_profile {
     uint32_t frequency_hz;
-    uint16_t bandwidth_half_khz;
     uint16_t preamble_symbols;
+    uint8_t bandwidth_index;
     uint8_t spreading_factor;
     uint8_t coding_rate;
     uint8_t sync_word;

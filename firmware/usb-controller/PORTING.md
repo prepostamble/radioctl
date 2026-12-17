@@ -2,7 +2,7 @@
 
 The [base ABI](../../docs/radioctl-abi.md) and [minor 2 extensions](../../docs/radioctl-abi-1.2.md)
 define the wire. This page defines the internal C contract for
-[engine.h](core/engine.h). Compile one foreground engine per session.
+[engine.h](core/engine.h). Use one foreground executor per session. It can serve several engines.
 Includes select platform, backend, policy and transport. There is no heap,
 runtime registration table or required MCU SDK.
 
@@ -20,6 +20,8 @@ make TARGET=native test CFLAGS='-fsanitize=undefined -fno-sanitize-recover=all'
 | [minimal](examples/minimal/) | One immutable FSK mailbox, direct frame I/O, optional metadata omitted |
 | [native](examples/native/) | Wide RX, timed sampling without CAD and a TX-only checksum sink |
 | [portable](examples/portable/) | The same quantized backend on two platforms, partial writes, deferred TX, a receive queue and a shared simulated ledger |
+| [mixed](examples/mixed/) | Four slots, two modulation backends, independent readback, shared switch and budget, persistent host fixture |
+| [rp2040](targets/rp2040/) | Pico SDK cross-link of the same four virtual nodes, UART and two proposed SPI sockets with RF disabled |
 | [controller](targets/controller/) | Board pin safety, specialized arithmetic, CDC, SX126x and bounded synchronous TX or RX only |
 
 The native executables use no physical radio. The line harness accepts
@@ -218,7 +220,9 @@ a fault and retains the full reservation. The legacy target requires a
 separate reservation bit and the full quiet interval after attempts.
 
 [checkpoint.h](policy/checkpoint.h) is an optional, conservative persistence
-contract exercised only in simulation. Supply `clock_read(uint64_t *)`
+contract. [The journal](policy/journal.c) implements rotating records and
+an external commit anchor. The [reference port](MIXED.md) exercises
+actual file writes and simulated device failures. Supply `clock_read(uint64_t *)`
 in controller-owned continuous milliseconds, `ledger_load(record *)` and
 `ledger_store(const record *)`. A successful store means atomically durable
 before any physical start. Authenticate the policy version, device binding,
@@ -242,14 +246,20 @@ does not select it.
 | Operation | Token, captured configuration, progress, deadline, retained TX data if needed, outcome and completion metadata. |
 | Shared resource | Bus arbitration, power gates and shared reservations. A target must enforce resource exclusion even for clients that ignore descriptors. |
 
-FW_RADIOS defaults to one. A larger count requires BACKEND_INSTANCED and
+For the indexed build, FW_RADIOS defaults to one. A larger count requires BACKEND_INSTANCED and
 for TX also POLICY_INSTANCED. Supply independent storage indexed by fw_index
-and initialize any shared provider once. All instances have the same
-descriptor. The engine visits every instance per tick and restores the
+and initialize any shared provider once. This path shares a descriptor. The engine visits every instance per tick and restores the
 output owner. Ready events are selected round-robin. A single wire can
 still block delivery to every radio. The two-radio fixture tests independent
-operation and a shared reservation. Heterogeneous descriptor routing and
-concurrent access from multiple CPU cores are outside this implementation.
+operation and a shared reservation.
+
+For unlike radios compile one [endpoint](core/endpoint.h) per translation
+unit and one [controller](core/controller.h) per session. Start with
+[the mixed porting guide](MIXED.md). Each engine owns its header and
+descriptor. The controller owns the shared request, negotiation and
+borrowed frame. Call controller_init once and check its return value.
+Keep all executor calls on one core. Only the IRQ mailbox may be written
+concurrently by interrupt handlers.
 
 For a frame adapter fill `request` and set `in_length` including the four-byte
 header. Call `fw_command()` and deliver `output[0..out_length)`. Call

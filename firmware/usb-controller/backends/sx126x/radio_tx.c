@@ -28,7 +28,7 @@
  * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  * POSSIBILITY OF SUCH DAMAGE.
  */
-#include "board.h"
+#include "sx_bus.h"
 #include "radio_rx.h"
 #include "sx126x.h"
 #include "sx126x_regs.h"
@@ -37,9 +37,6 @@
 #ifdef CONTROLLER_TX
 #ifdef CONTROLLER_UK_TX
 #include "tx_policy.h"
-#ifndef CONTROLLER_SCAN
-#error UK policy requires the radioctl scanner integration
-#endif
 #endif
 enum radio_opcode {
     CLEAR_IRQ_STATUS = 0x02,
@@ -75,15 +72,14 @@ enum radio_opcode {
 #error Radio timeout must precede host cutoff
 #endif
 
-#ifdef CONTROLLER_SCAN
-static bool radio_write_standby_command(const uint8_t *command, board_command_size_t length)
+static bool radio_write_standby_command(const uint8_t *command, platform_spi_size_t length)
 {
-    static const __code uint8_t get_status[] = {GET_STATUS};
-    __pdata uint8_t status;
+    static const FW_ROM uint8_t get_status[] = {GET_STATUS};
+    FW_PARAM uint8_t status;
     const uint8_t standby = SX126X_CHIP_MODE_STBY_RC << SX126X_CHIP_MODES_POS;
 
-    if (!board_radio_transfer(command, length, NULL, 0) ||
-        !board_radio_transfer(get_status, sizeof(get_status), &status, 1))
+    if (!sx_transfer(command, length, NULL, 0) ||
+        !sx_transfer(get_status, sizeof(get_status), &status, 1))
         return false;
     status &= SX126X_CHIP_MODES_MASK | SX126X_CMD_STATUS_MASK;
     return status == (standby | (SX126X_CMD_STATUS_RFU << SX126X_CMD_STATUS_POS)) ||
@@ -98,21 +94,11 @@ static bool tx_packet_params(uint8_t payload_length)
     return radio_write_standby_command(command, sizeof(command));
 }
 
-#else
-bool radio_write_standby_command(const uint8_t *command, board_command_size_t length);
-bool radio_write_lora_packet_params(uint16_t preamble_symbols, uint8_t payload_length);
-#define tx_packet_params(length) radio_write_lora_packet_params(RADIO_DEFAULT_PREAMBLE_SYMBOLS, (length))
-#endif
 
-#ifdef CONTROLLER_SCAN
 bool radio_transmit(uint8_t *frame, uint8_t length)
-#else
-bool radio_transmit(const uint8_t *payload, uint8_t length)
-#endif
 {
-    static const __code uint8_t tx_setup[] = {
+    static const FW_ROM uint8_t tx_setup[] = {
         2, SET_STANDBY, SX126X_STANDBY_CFG_RC,
-#ifdef CONTROLLER_SCAN
         /* Establish the fixed TX PHY with checked commands independently of
          * the scanner's incremental RX configuration. */
 #ifdef CONTROLLER_UK_TX
@@ -122,7 +108,6 @@ bool radio_transmit(const uint8_t *payload, uint8_t length)
 #endif
         5, 0x8b, 7, 4, 1, 0,
         5, WRITE_REGISTER, 0x07, 0x40, 0x14, 0x24,
-#endif
         /* SX1262 nominal PA configuration and a fixed 0 dBm request. */
         5, SET_PA_CONFIG, 0x04, 0x07, 0, 1,
         3, SET_TX_PARAMS, 0, SX126X_RAMP_200_US,
@@ -130,18 +115,15 @@ bool radio_transmit(const uint8_t *payload, uint8_t length)
            HIGH_BYTE(TX_IRQS), LOW_BYTE(TX_IRQS), 0, 0, 0, 0,
         3, CLEAR_IRQ_STATUS, HIGH_BYTE(SX126X_IRQ_ALL), LOW_BYTE(SX126X_IRQ_ALL),
     };
-    static const __code uint8_t read_mod[] = {READ_REGISTER, HIGH_BYTE(SX126X_REG_TX_MODULATION),
+    static const FW_ROM uint8_t read_mod[] = {READ_REGISTER, HIGH_BYTE(SX126X_REG_TX_MODULATION),
                                               LOW_BYTE(SX126X_REG_TX_MODULATION), 0};
-    static const __code uint8_t send[] = {
+    static const FW_ROM uint8_t send[] = {
         SET_TX, LOW_BYTE(TX_RADIO_TIMEOUT_TICKS >> 16), HIGH_BYTE(TX_RADIO_TIMEOUT_TICKS),
         LOW_BYTE(TX_RADIO_TIMEOUT_TICKS),
     };
-    static const __code uint8_t get_irq[] = {GET_IRQ_STATUS, 0};
+    static const FW_ROM uint8_t get_irq[] = {GET_IRQ_STATUS, 0};
     uint8_t write_mod[] = {WRITE_REGISTER, HIGH_BYTE(SX126X_REG_TX_MODULATION),
                             LOW_BYTE(SX126X_REG_TX_MODULATION), 0};
-#ifndef CONTROLLER_SCAN
-    uint8_t frame[2 + RADIO_TX_MAX_PAYLOAD];
-#endif
     uint8_t irq[2];
     uint8_t i;
     uint8_t step_length;
@@ -152,7 +134,7 @@ bool radio_transmit(const uint8_t *payload, uint8_t length)
     if (!tx_policy_pending())
         return false;
 #endif
-    if (!RADIO_ENABLED || !RADIO_NRESET ||
+    if (!platform_read(RADIO_ENABLED) || !platform_read(RADIO_NRESET) ||
         length == 0 ||
 #if RADIO_TX_MAX_PAYLOAD < 255
         length > RADIO_TX_MAX_PAYLOAD ||
@@ -160,51 +142,47 @@ bool radio_transmit(const uint8_t *payload, uint8_t length)
         !radio_tx_release())
         return false;
 
-    RADIO_RXEN = 0;
+    platform_write(RADIO_RXEN, 0);
     for (i = 0; i < sizeof(tx_setup); i += step_length) {
         step_length = tx_setup[i++];
         if (!radio_write_standby_command(tx_setup + i, step_length))
             goto reset;
     }
-    if (!board_radio_transfer(read_mod, sizeof(read_mod), &write_mod[3], 1))
+    if (!sx_transfer(read_mod, sizeof(read_mod), &write_mod[3], 1))
         goto reset;
 
     /* Semtech's 125 kHz LoRa modulation workaround preserves the other bits. */
     write_mod[3] |= 0x04;
     frame[0] = WRITE_BUFFER;
     frame[1] = 0;
-#ifndef CONTROLLER_SCAN
-    for (i = 0; i < length; ++i)
-        frame[i + 2] = payload[i];
-#endif
     if (!radio_write_standby_command(write_mod, sizeof(write_mod)) ||
         !tx_packet_params(length) ||
         !radio_write_standby_command(frame, length + 2) ||
-        RADIO_DIO1 || !RADIO_ENABLED)
+        platform_read(RADIO_DIO1) || !platform_read(RADIO_ENABLED))
         goto reset;
 
-    started = millis();
-    RADIO_TXEN = 1;
-    started_tx = board_radio_transfer(send, sizeof(send), NULL, 0);
+    started = platform_ms();
+    platform_write(RADIO_TXEN, 1);
+    started_tx = sx_transfer(send, sizeof(send), NULL, 0);
     if (started_tx)
-        while (!RADIO_DIO1 && RADIO_ENABLED &&
-               (uint32_t)(millis() - started) < TX_HOST_TIMEOUT_MS)
-            delay(1);
-    RADIO_TXEN = 0;
+        while (!platform_read(RADIO_DIO1) && platform_read(RADIO_ENABLED) &&
+               (uint32_t)(platform_ms() - started) < TX_HOST_TIMEOUT_MS)
+            platform_delay_ms(1);
+    platform_write(RADIO_TXEN, 0);
 #ifdef CONTROLLER_UK_TX
     {
-        const uint32_t elapsed = millis() - started;
+        const uint32_t elapsed = platform_ms() - started;
         tx_rf_ms = elapsed < UINT16_MAX ? (uint16_t)elapsed : UINT16_MAX;
     }
 #endif
-    if (started_tx && RADIO_DIO1 && RADIO_ENABLED &&
-        board_radio_transfer(get_irq, sizeof(get_irq), irq, sizeof(irq)))
+    if (started_tx && platform_read(RADIO_DIO1) && platform_read(RADIO_ENABLED) &&
+        sx_transfer(get_irq, sizeof(get_irq), irq, sizeof(irq)))
         sent = (irq[1] & LOW_BYTE(SX126X_IRQ_TX_DONE)) &&
                !(irq[0] & HIGH_BYTE(SX126X_IRQ_TIMEOUT));
 
 reset:
-    RADIO_TXEN = 0;
-    RADIO_NRESET = 0;
+    platform_write(RADIO_TXEN, 0);
+    platform_write(RADIO_NRESET, 0);
     return sent;
 }
 #endif

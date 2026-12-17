@@ -8,8 +8,10 @@
 #error Incorrect TX limit
 #endif
 
+/* Start the nonblocking reset sequence with the live interlock sampled. */
+#define backend_init scan_tick
 #define backend_tick scan_tick
-#define backend_enabled() RADIO_ENABLED
+#define backend_enabled() platform_read(RADIO_ENABLED)
 #define backend_busy() execution
 #define backend_rx_valid() (in_length == 4)
 #define backend_start execute_radio
@@ -25,9 +27,9 @@
 /* SPI WriteBuffer reuses the two header bytes preceding the payload. */
 #define backend_send(data, size) radio_transmit((data) - 2, size)
 
-static const __code uint32_t bandwidth_hz[] = {62500UL, 125000UL, 250000UL, 500000UL};
-static const __code uint16_t bandwidth_half_khz[] = {125, 250, 500, 1000};
-static uint32_t read32(__data uint8_t offset)
+static const FW_ROM uint32_t bandwidth_hz[] = {62500UL, 125000UL, 250000UL, 500000UL};
+static const FW_ROM uint16_t bandwidth_half_khz[] = {125, 250, 500, 1000};
+static uint32_t read32(FW_FAST uint8_t offset)
 {
     const FW_INPUT uint8_t *p = request + offset;
 
@@ -35,12 +37,12 @@ static uint32_t read32(__data uint8_t offset)
            ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
-static uint16_t read16(__data uint8_t offset)
+static uint16_t read16(FW_FAST uint8_t offset)
 {
     return request[offset] | ((uint16_t)request[offset + 1] << 8);
 }
 
-static bool upper_bytes_zero(__data uint8_t offset)
+static bool upper_bytes_zero(FW_FAST uint8_t offset)
 {
     return !(request[offset + 1] | request[offset + 2] | request[offset + 3]);
 }
@@ -49,12 +51,12 @@ static bool backend_configure(bool acquire)
 {
     if (in_length != (acquire ? 45 : 29))
         return false;
-    __pdata uint32_t freq = read32(5);
-    __pdata uint32_t bandwidth = read32(9);
+    FW_PARAM uint32_t freq = read32(5);
+    FW_PARAM uint32_t bandwidth = read32(9);
     const uint8_t sf = request[13], cr = request[17];
     const uint16_t preamble = read16(25);
     uint8_t bw = 0;
-    __xdata struct scan_profile * FW_LOCAL target;
+    FW_STORAGE struct scan_profile * FW_LOCAL target;
 
     if (request[4] != 1 || freq < CTL_RX_MIN_HZ || freq > CTL_RX_MAX_HZ ||
         sf < RADIO_SF_MIN || sf > RADIO_SF_MAX || cr < RADIO_CR_MIN || cr > RADIO_CR_MAX ||
@@ -92,16 +94,16 @@ static bool backend_configure(bool acquire)
     return true;
 }
 
-static void append_config_word(__pdata uint16_t value)
+static void append_config_word(FW_PARAM uint16_t value)
 {
     append_word(value);
     append_word(0);
 }
 
-#define backend_effective() (RADIO_ENABLED && scan_ready && execution)
+#define backend_effective() (platform_read(RADIO_ENABLED) && scan_ready && execution)
 static void backend_encode_configuration(bool effective)
 {
-    const __xdata struct radio_profile * __data phy;
+    const FW_STORAGE struct radio_profile * FW_FAST phy;
     uint8_t bw = 0;
 
     phy = (effective && scan_mode) ? &scan_profiles[0].phy : &scan_profiles[SCAN_FIXED].phy;
@@ -118,7 +120,7 @@ static void backend_encode_configuration(bool effective)
 
 static void backend_status(void)
 {
-    field(CTL_META_ENABLE_PIN, RADIO_ENABLED);
+    field(CTL_META_ENABLE_PIN, platform_read(RADIO_ENABLED));
     field16(CTL_META_DEVICE_ERRORS, scan_device_errors);
     field(CTL_META_DEVICE_DETAIL, scan_fault);
     field16(CTL_META_RECOVERIES, scan_recoveries);

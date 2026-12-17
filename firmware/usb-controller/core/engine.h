@@ -419,6 +419,7 @@ static void fw_disconnect(void)
 static void fw_init(void)
 {
     platform_init();
+    backend_init();
 #if CTL_HAS_TX
     policy_init();
 #endif

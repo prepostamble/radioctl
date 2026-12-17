@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 /* No physical I/O. Memory is owned by this backend until fw_sent(). */
-static bool enabled = true;
+static bool enabled;
+#define backend_init() (enabled = true)
 #define backend_enabled() enabled
 #define backend_status() ((void)0)
 

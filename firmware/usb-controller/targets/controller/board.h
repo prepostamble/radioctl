@@ -22,31 +22,17 @@
 #define BOARD_P3_OUTPUTS ((1 << 0) | (1 << 1) | (1 << 3) | (1 << 4))
 #define BOARD_P3_DIO1 (1 << 2)
 
-void board_init_radio_pins(void);
+void board_init(void);
 #ifdef CONTROLLER_RADIOCTL
 bool radioctl_usb_session_lost(void);
 #endif
-bool board_reset_radio(bool *busy_seen);
-#ifdef CONTROLLER_SCAN
-#define BOARD_SPI_PARAM __pdata
-#else
-#define BOARD_SPI_PARAM
-#endif
-/* WriteBuffer includes opcode and offset before up to 255 payload bytes. */
+/* Static registration of a rising-edge capture, with live level fallback. */
+#define BOARD_CAPTURE_INPUT RADIO_DIO1
+#define BOARD_SPI_CS RADIO_NSS
+#define BOARD_SPI_CLOCK RADIO_SCK
+#define BOARD_SPI_OUT RADIO_MOSI
+#define BOARD_SPI_IN RADIO_MISO
 #ifdef CONTROLLER_UK_TX
-typedef uint16_t board_command_size_t;
-#else
-typedef uint8_t board_command_size_t;
+#define BOARD_WIDE_SPI
 #endif
-/* Caller gates on BUSY both before and after this raw SPI exchange. */
-void board_radio_exchange(const uint8_t * BOARD_SPI_PARAM command,
-                          BOARD_SPI_PARAM board_command_size_t command_length,
-                          uint8_t * BOARD_SPI_PARAM reply, BOARD_SPI_PARAM uint8_t reply_length);
-bool board_radio_transfer(const uint8_t *command, board_command_size_t command_length,
-                          uint8_t *reply, uint8_t reply_length);
-#ifndef CONTROLLER_TX
-bool board_radio_trace(uint8_t *frame, uint8_t length);
-uint8_t board_radio_output_faults(void);
-#endif
-
 #endif

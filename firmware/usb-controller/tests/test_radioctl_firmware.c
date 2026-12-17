@@ -85,7 +85,7 @@ uint32_t millis(void)
 #ifdef TEST_TX_PINS
 #include "sim_tx_pins.h"
 #else
-void board_init_radio_pins(void) {}
+void board_init(void) {}
 #ifdef CONTROLLER_TX
 bool radio_transmit(uint8_t *bytes, uint8_t length)
 {

@@ -6,6 +6,7 @@ static uint8_t backend_done = CTL_PENDING;
 static bool backend_packet_pending;
 static uint8_t mailbox;
 
+#define backend_init() (state = CTL_STATE_IDLE)
 #define backend_enabled() true
 #define backend_busy() (state != CTL_STATE_IDLE)
 #define backend_state() state

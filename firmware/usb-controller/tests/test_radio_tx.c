@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "board.h"
+#include "sx_bus.h"
 #include "radio_rx.h"
 #ifdef CONTROLLER_UK_TX
 #include "tx_policy.h"
@@ -46,7 +46,7 @@ void delay(uint32_t ms)
         P3_2 = true;
 }
 
-bool board_radio_transfer(const uint8_t *cmd, board_command_size_t length, uint8_t *reply, uint8_t reply_len)
+bool sx_transfer(const uint8_t *cmd, platform_spi_size_t length, uint8_t *reply, uint8_t reply_len)
 {
     ++transactions;
     assert(P3_3 == (cmd[0] == 0x83));

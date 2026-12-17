@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 #include <string.h>
-#include "modem.h"
 #define BACKEND_INSTANCED
 
 struct mode {
     uint8_t wire[CTL_PHY_2_SIZE];
-    uint8_t channel;
+    uint8_t registers[3];
     uint16_t rx_max, tx_max;
 };
 static const struct mode modes[] = {MODE_ROWS};
@@ -27,7 +26,7 @@ static struct {
 } devices[FW_RADIOS];
 
 #define dev devices[fw_index]
-#define backend_enabled() platform_enabled(fw_index)
+#define backend_enabled() platform_read(fw_index)
 #define backend_done dev.done
 #define backend_busy() (dev.running || dev.sending)
 #define backend_effective() (backend_enabled() && dev.applied != NULL)
@@ -50,7 +49,7 @@ static void backend_init(void)
 {
     memset(&dev, 0, sizeof dev);
     dev.done = CTL_PENDING;
-    (void)completion_take(fw_index);
+    (void)platform_irq_take();
 }
 
 static void backend_shutdown(void)
@@ -58,7 +57,7 @@ static void backend_shutdown(void)
     assert(!dev.sending);
     dev.running = false;
     dev.applied = NULL;
-    (void)completion_take(fw_index);
+    (void)platform_irq_take();
 }
 
 static uint8_t backend_state(void)
@@ -92,9 +91,16 @@ static void backend_encode_configuration(bool effective)
         append(mode->wire[i]);
 }
 
+static bool apply_mode(void)
+{
+    uint8_t readback[3];
+    platform_spi(dev.requested->registers, 3, readback, 3);
+    return !memcmp(dev.requested->registers, readback, sizeof readback);
+}
+
 static bool activate(void)
 {
-    dev.fault = !write_channel(fw_index, dev.requested->channel);
+    dev.fault = !apply_mode();
     dev.applied = dev.fault ? NULL : dev.requested;
     return !dev.fault;
 }
@@ -122,7 +128,7 @@ static void backend_tick(void)
             dev.running = false;
             dev.done = CTL_DISABLED;
         }
-    } else if (dev.fault && write_channel(fw_index, dev.requested->channel)) {
+    } else if (dev.fault && apply_mode()) {
         dev.fault = false; /* Recovery never replays a command. */
     }
 }
@@ -152,7 +158,7 @@ static void inject(unsigned i, unsigned length, unsigned seed)
 
 static uint8_t backend_tx_start(const uint8_t *data, request_size_t size)
 {
-    (void)completion_take(fw_index); /* Drain stale hardware before launch. */
+    (void)platform_irq_take(); /* Drain stale hardware before launch. */
     if (!activate())
         return CTL_FAILED;
     memcpy(dev.payload, data, size);
@@ -163,7 +169,7 @@ static uint8_t backend_tx_start(const uint8_t *data, request_size_t size)
 
 static uint8_t backend_tx_poll(void)
 {
-    if (!completion_take(fw_index))
+    if (!platform_irq_take())
         return CTL_PENDING;
     dev.sending = false;
     return CTL_SENT;
@@ -174,5 +180,5 @@ static void backend_tx_abort(void)
     assert(dev.sending);
     dev.sending = false;
     dev.applied = NULL;
-    (void)completion_take(fw_index);
+    (void)platform_irq_take();
 }

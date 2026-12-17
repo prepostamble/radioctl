@@ -41,7 +41,11 @@ def build(path):
                 except ConfigurationError:
                     continue
                 rx, tx = (caps.packet_format(cfg, op).interface_max for op in (Op.RX, Op.TX))
-                rows.append("{{" + ", ".join(map(str, wire)) + f"}}, {index}, {rx}, {tx}}}")
+                rate_index, remainder = divmod(rate, 4800)
+                if remainder or not 0 < rate_index <= 255 or not 0 <= fmt <= 255:
+                    raise ValueError("unrepresentable hardware configuration")
+                registers = f"{{{index}, {rate_index}, {fmt}}}"
+                rows.append("{{" + ", ".join(map(str, wire)) + f"}}, {registers}, {rx}, {tx}}}")
     if not rows:
         raise ValueError("no encodable configurations")
     emit(path, data, "Portable", (1, 0), minor=2, extra=("#define MODE_ROWS " + ", ".join(rows),))

@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "platform.h"
+#include "board.h"
 #define FW_MANAGED_SHUTDOWN
 #include "engine.h"
 

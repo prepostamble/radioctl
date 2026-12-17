@@ -2,10 +2,13 @@
 #pragma once
 
 /* Framing and fairness for a non-blocking byte stream. */
+#ifndef FW_STREAM_RX
+#define FW_STREAM_RX CTL_MAX_RX
+#endif
 static const FW_ROM char hex[] = "0123456789abcdef";
 static uint8_t high_nibble;
 static FW_FAST uint8_t out_at;
-#if CTL_MAX_RX
+#if FW_STREAM_RX
 static FW_FAST packet_size_t payload_at;
 #endif
 static FW_BIT receiving, half_byte, ended;
@@ -66,21 +69,21 @@ static void emit(void)
         emit_byte(output[out_at++]);
         --remaining;
     }
-#if CTL_MAX_RX
+#if FW_STREAM_RX
     while (packet_output && payload_at < backend_packet_size && remaining) {
         emit_byte(backend_packet_byte(payload_at++));
         --remaining;
     }
 #endif
     if (out_at == out_length
-#if CTL_MAX_RX
+#if FW_STREAM_RX
         && (!packet_output || payload_at == backend_packet_size)
 #endif
         ) {
         io_write('\r');
         io_write('\n');
         out_at = 0;
-#if CTL_MAX_RX
+#if FW_STREAM_RX
         payload_at = 0;
 #endif
         fw_sent();
@@ -101,7 +104,7 @@ static void emit(void)
             if (!io_try_write('\n'))
                 return;
             out_at = emit_phase = 0;
-#if CTL_MAX_RX
+#if FW_STREAM_RX
             payload_at = 0;
 #endif
             fw_sent();
@@ -110,7 +113,7 @@ static void emit(void)
             uint8_t byte;
             if (out_at < out_length)
                 byte = output[out_at];
-#if CTL_MAX_RX
+#if FW_STREAM_RX
             else if (packet_output && payload_at < backend_packet_size)
                 byte = backend_packet_byte(payload_at);
 #endif
@@ -130,7 +133,7 @@ static void emit(void)
                 emit_phase = HIGH_DIGIT;
                 if (out_at < out_length)
                     ++out_at;
-#if CTL_MAX_RX
+#if FW_STREAM_RX
                 else
                     ++payload_at;
 #endif
@@ -151,7 +154,7 @@ static void stream_poll(void)
         emit_phase = 0;
 #endif
         out_at = 0;
-#if CTL_MAX_RX
+#if FW_STREAM_RX
         payload_at = 0;
 #endif
         fw_disconnect();

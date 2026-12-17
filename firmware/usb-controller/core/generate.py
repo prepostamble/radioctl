@@ -67,6 +67,7 @@ def emit(path, data, identity, version, *, minor=1, extra=(), upgrade=None):
         f"#define CTL_HELLO_MINOR_DETAIL {HELLO_MINOR_DETAIL}",
         f"#define CTL_FW_MAJOR {version[0]}", f"#define CTL_FW_MINOR {version[1]}",
         f'#define CTL_IDENTITY "{identity}"', f"#define CTL_MAX_REQUEST {caps.max_request}",
+        f"#define CTL_RESOURCE_GROUP {caps.resource_group or 0}",
         f"#define CTL_MAX_RX {caps.max_rx}", f"#define CTL_MAX_TX {caps.max_tx}",
         f"#define CTL_TX_REQUIRES_RX {int(caps.tx_requires_rx)}",
         f"#define CTL_READBACK_SIZE {readback_size}", f"#define CTL_READBACK {caps.readback}",

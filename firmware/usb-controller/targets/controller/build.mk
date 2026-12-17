@@ -38,7 +38,7 @@ stage:
 	cp $(CONTROLLER_SOURCES) "$(SKETCH)/"
 	PYTHONPATH="$(ROOT)" $(PYTHON) -B generate_descriptor.py --variant "$(VARIANT)" "$(SKETCH)/radioctl_abi.h"
 
-test: minimal native portable flat-sx
+test: minimal native portable mixed flat-sx
 	$(MAKE) simulator VARIANT=rx-433
 	$(MAKE) test-tx VARIANT=legacy-868
 	$(MAKE) test-policy VARIANT=uk-869 FRAMEWORK_BUILD="$(CURDIR)/build"

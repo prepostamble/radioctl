@@ -9,8 +9,8 @@ ACQUIRE = {1: 250, 2: 2, 3: 22, 4: 10}
 
 
 class FirmwareTransport:
-    def __init__(self, executable):
-        self.process = subprocess.Popen([executable], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    def __init__(self, executable, *args):
+        self.process = subprocess.Popen([executable, *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         self.pending = deque()
 
     def close(self):

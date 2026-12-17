@@ -20,7 +20,18 @@ typedef uint16_t packet_size_t;
 typedef uint8_t packet_size_t;
 #endif
 #define HAS_INPUT_OP (CTL_HAS_RX || CTL_HAS_ACQUIRE)
+#ifdef FW_ENDPOINT
+#if CTL_ABI_MINOR != 2 || CTL_UPGRADE_BYTES || !defined(FW_SCOPE) || FW_SCOPE >= FW_COUNT || \
+    FW_COUNT > 32 || (defined(FW_RADIOS) && FW_RADIOS != 1)
+#error Endpoint requires a single native ABI 1.2 instance
+#endif
+extern uint8_t request[];
+extern bool negotiated_v2;
+#else
 static FW_INPUT uint8_t request[4 + CTL_MAX_REQUEST];
+#define FW_SCOPE fw_index
+#define FW_COUNT FW_RADIOS
+#endif
 #ifndef FW_OUTPUT_SIZE
 #define FW_OUTPUT_SIZE 32
 #endif
@@ -96,7 +107,7 @@ static request_size_t tx_length;
 static uint32_t tx_started;
 #endif
 #endif
-#if CTL_UPGRADE_BYTES || CTL_ABI_MINOR == 2
+#if !defined(FW_ENDPOINT) && (CTL_UPGRADE_BYTES || CTL_ABI_MINOR == 2)
 static FW_BIT negotiated_v2;
 #endif
 typedef char identity_must_fit[(sizeof(CTL_IDENTITY) - 1 + 10 <= sizeof(output)) ? 1 : -1];
@@ -281,7 +292,7 @@ static void fw_command(void)
 #else
             append(CTL_ABI_MINOR);
 #endif
-            append(FW_RADIOS);
+            append(FW_COUNT);
             append(CTL_FW_MAJOR);
             append(CTL_FW_MINOR);
             for (identity = CTL_IDENTITY; *identity; ++identity)
@@ -291,7 +302,11 @@ static void fw_command(void)
     } else if (!negotiated_v2) {
         reply(CTL_REPLY_UNSUPPORTED);
 #endif
+#ifdef FW_ENDPOINT
+    } else if (request[3] != FW_SCOPE) {
+#else
     } else if (request[3] >= FW_RADIOS) {
+#endif
         reply(CTL_REPLY_INVALID);
     } else if (request[2] == CTL_DESCRIPTOR && in_length == 6) {
         at = request[4] | ((uint16_t)request[5] << 8);
@@ -424,7 +439,7 @@ static void fw_command(void)
             policy_finish(in_length - 4, tx_result == CTL_SENT);
 #endif
             /* The backend may use the two bytes before the payload as scratch. */
-            output[3] = fw_index;
+            output[3] = FW_SCOPE;
             begin(CTL_REPLY, tx_token, CTL_TX);
             append(CTL_REPLY_OK);
         }
@@ -491,7 +506,7 @@ static void fw_command(void)
 
 static void radio_event(void)
 {
-    output[3] = fw_index;
+    output[3] = FW_SCOPE;
 #if HAS_INPUT_OP
 #if CTL_HAS_OBSERVATIONS
     if (backend_observations && active_token) {
@@ -641,7 +656,9 @@ static void fw_shutdown(void)
 
 static void fw_init(void)
 {
+#ifndef FW_ENDPOINT
     platform_init();
+#endif
     for_each_radio(backend_init());
 #if CTL_HAS_TX
     for_each_radio(policy_init());
